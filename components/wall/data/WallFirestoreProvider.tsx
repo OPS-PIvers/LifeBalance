@@ -52,7 +52,9 @@ import type {
 import { syncWallCalendarsNow, synthesizeWallSpeech } from '@/components/wall/wallCalendarService';
 import { WallDataContext, type WallData, type WallDataActions } from './wallData';
 import { wallEventWindow, wallMealPlanWindow } from './wallWindows';
+import { useCalendarWatchdog } from './useCalendarWatchdog';
 
+const LISTENER_RETRY_MS = 60_000;
 const LISTENERS = ['household', 'members', 'display', 'settings', 'events', 'shopping', 'todos', 'mealPlan'] as const;
 type ListenerKey = (typeof LISTENERS)[number];
 
@@ -89,6 +91,10 @@ const WallFirestoreProvider: React.FC<WallFirestoreProviderProps> = ({ onRevoked
   const [meals, setMeals] = useState<Meal[]>([]);
   const [mealPlan, setMealPlan] = useState<MealPlanItem[]>([]);
   const [delivered, setDelivered] = useState<ReadonlySet<ListenerKey>>(new Set());
+  // Bumped to re-attach every listener: after a listener error, and by the
+  // calendar watchdog when the calendar stops updating (useCalendarWatchdog).
+  const [listenRound, setListenRound] = useState(0);
+  const relisten = useCallback(() => setListenRound(n => n + 1), []);
   const onRevokedRef = useRef(onRevoked);
 
   useEffect(() => {
@@ -106,7 +112,14 @@ const WallFirestoreProvider: React.FC<WallFirestoreProviderProps> = ({ onRevoked
       if (error.code === 'permission-denied') onRevokedRef.current();
       else console.error('[wall] display listener failed:', error);
     };
-    const logError = (name: string) => (error: unknown) => console.error(`[wall] ${name} listener failed:`, error);
+    // A Firestore listener that errors is dead for good. The wall runs for
+    // weeks, so it listens again a minute later rather than showing that
+    // listener's last snapshot until midnight.
+    let retry: number | undefined;
+    const logError = (name: string) => (error: unknown) => {
+      console.error(`[wall] ${name} listener failed:`, error);
+      if (retry === undefined) retry = window.setTimeout(() => setListenRound(n => n + 1), LISTENER_RETRY_MS);
+    };
     const base = `households/${householdId}`;
     const today = parseISO(localToday);
     const events = wallEventWindow(today);
@@ -208,8 +221,11 @@ const WallFirestoreProvider: React.FC<WallFirestoreProviderProps> = ({ onRevoked
         },
       })
     );
-    return () => unsubs.forEach(u => u());
-  }, [householdId, displayId, localToday]);
+    return () => {
+      window.clearTimeout(retry);
+      unsubs.forEach(u => u());
+    };
+  }, [householdId, displayId, localToday, listenRound]);
 
   // Same visibility split as FirebaseHouseholdProvider: held-for-review and
   // saved-for-later items never show on the wall. Actions keep the raw lists.
@@ -312,6 +328,13 @@ const WallFirestoreProvider: React.FC<WallFirestoreProviderProps> = ({ onRevoked
       actions,
     };
   }, [householdId, householdName, kidModePinHash, displayId, display, members, stores, wallEvents, calendarFeeds, travel, todos, visibleShopping, groceryCatalog, meals, mealPlan, settings, delivered, actions]);
+
+  useCalendarWatchdog({
+    calendarFeeds,
+    relisten,
+    syncNow: actions.syncCalendarsNow,
+    enabled: !!householdId && !!displayId,
+  });
 
   if (!value) return null;
   return <WallDataContext.Provider value={value}>{children}</WallDataContext.Provider>;

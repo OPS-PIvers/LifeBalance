@@ -17,6 +17,7 @@ interface Query {
 const firestore = vi.hoisted(() => ({
   queries: [] as { path: string; bounds: Record<string, string>; unsub: ReturnType<typeof vi.fn> }[],
   snapshotHandlers: [] as ((snap: unknown) => void)[],
+  errorHandlers: new Map<string, (error: unknown) => void>(),
 }));
 const listeners = vi.hoisted(() => ({
   todoAttaches: 0,
@@ -38,8 +39,9 @@ vi.mock('firebase/firestore', () => {
       __path: base.__path,
       bounds: Object.fromEntries(wheres.map(w => [`${w.field} ${w.op}`, w.value])),
     }),
-    onSnapshot: (target: Ref | Query, next: (snap: unknown) => void) => {
+    onSnapshot: (target: Ref | Query, next: (snap: unknown) => void, error?: (error: unknown) => void) => {
       const unsub = vi.fn();
+      if (error) firestore.errorHandlers.set(target.__path, error);
       if ('bounds' in target) firestore.queries.push({ path: target.__path, bounds: target.bounds, unsub });
       firestore.snapshotHandlers.push(next);
       return unsub;
@@ -98,6 +100,7 @@ const eventBounds = () => firestore.queries.filter(q => q.path === 'households/h
 beforeEach(() => {
   firestore.queries.length = 0;
   firestore.snapshotHandlers.length = 0;
+  firestore.errorHandlers.clear();
   listeners.todoAttaches = 0;
   listeners.mealRanges.length = 0;
   listeners.unsubs.length = 0;
@@ -147,5 +150,32 @@ describe('WallFirestoreProvider date windows', () => {
     );
     expect(eventBounds()).toHaveLength(1);
     expect(listeners.todoAttaches).toBe(1);
+  });
+});
+
+describe('WallFirestoreProvider listener recovery', () => {
+  it('listens again a minute after a listener dies, instead of freezing on its last snapshot', () => {
+    vi.useFakeTimers();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      render(
+        <WallFirestoreProvider onRevoked={vi.fn()}>
+          <span />
+        </WallFirestoreProvider>
+      );
+      expect(eventBounds()).toHaveLength(1);
+      act(() => firestore.errorHandlers.get('households/h1/wallEvents')?.({ code: 'unavailable' }));
+      act(() => firestore.errorHandlers.get('households/h1/calendarFeeds')?.({ code: 'unavailable' }));
+      act(() => vi.advanceTimersByTime(59_000));
+      expect(eventBounds()).toHaveLength(1);
+      act(() => vi.advanceTimersByTime(1_000));
+      // One re-attach for both errors, with the same window.
+      expect(eventBounds()).toHaveLength(2);
+      expect(eventBounds()[0]?.unsub).toHaveBeenCalledTimes(1);
+      expect(eventBounds()[1]?.bounds).toEqual(eventBounds()[0]?.bounds);
+    } finally {
+      error.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

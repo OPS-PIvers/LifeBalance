@@ -2,6 +2,7 @@
  * Pure helpers for phone Settings → Wall display
  * (docs/plans/wall-display-kiosk.md §5).
  */
+import { CALENDAR_SILENT_MS } from './wallCalendarHealth';
 
 /** "Last seen" turns red after this. */
 export const DISPLAY_STALE_MS = 30 * 60 * 1000;
@@ -78,6 +79,10 @@ export function feedStatus(
     const since = feed.lastSuccessAt ?? feed.createdAt;
     const when = since ? new Date(since).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'it was added';
     return { text: `Hasn't updated since ${when} · re-paste the link`, tone: 'stale' };
+  }
+  // The server touches every feed every 15 minutes; a stamp this old means the sync itself stopped.
+  if (feed.lastSyncAt && now - new Date(feed.lastSyncAt).getTime() > CALENDAR_SILENT_MS) {
+    return { text: `Last synced ${agoText(feed.lastSyncAt, now)} · the wall is retrying`, tone: 'stale' };
   }
   if (feed.lastError) return { text: feed.lastError, tone: 'error' };
   if (!feed.lastSyncAt) return { text: 'Waiting for its first sync', tone: 'ok' };
