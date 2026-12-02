@@ -48,6 +48,24 @@ describe('useCalendarWatchdog', () => {
     expect(syncNow).not.toHaveBeenCalled();
   });
 
+  it('starts a later episode with a relisten, not a sync, after the calendar recovered', () => {
+    const relisten = vi.fn();
+    const syncNow = vi.fn(() => Promise.resolve({ failed: 0 }));
+    const { rerender } = renderHook(({ feeds }) => useCalendarWatchdog({ calendarFeeds: feeds, relisten, syncNow, enabled: true }), {
+      initialProps: { feeds: [feedSyncedAt(START - 3600_000)] },
+    });
+    vi.advanceTimersByTime(WATCHDOG_CHECK_MS);
+    expect(relisten).toHaveBeenCalledTimes(1);
+    // The relisten worked: fresh stamps arrive and keep arriving.
+    rerender({ feeds: [feedSyncedAt(Date.now())] });
+    vi.advanceTimersByTime(WATCHDOG_CHECK_MS);
+    // Hours later the calendar goes silent again.
+    vi.setSystemTime(Date.now() + 3 * 3600_000);
+    vi.advanceTimersByTime(WATCHDOG_CHECK_MS);
+    expect(relisten).toHaveBeenCalledTimes(2);
+    expect(syncNow).not.toHaveBeenCalled();
+  });
+
   it('survives a sync that fails', async () => {
     const syncNow = vi.fn(() => Promise.reject(new Error('resource-exhausted')));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

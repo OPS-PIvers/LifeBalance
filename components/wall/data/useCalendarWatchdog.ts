@@ -35,7 +35,10 @@ export function useCalendarWatchdog({
     if (!enabled) return undefined;
     const check = () => {
       const now = Date.now();
-      const step = watchdogStep(calendarHealth(feedsRef.current, now), now, last.current);
+      const health = calendarHealth(feedsRef.current, now);
+      // A recovered calendar starts the next episode fresh: listen again first.
+      if (health.state !== 'silent') last.current = { relistenAt: null, syncAt: null };
+      const step = watchdogStep(health, now, last.current);
       if (step === 'relisten') {
         last.current = { ...last.current, relistenAt: now };
         relistenRef.current();
