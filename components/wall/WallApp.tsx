@@ -35,6 +35,8 @@ import { useMissFollowUp } from './voice/useMissFollowUp';
 import { useWallVoice, type WallVoiceFeedback, type WallVoiceMissReport } from './voice/useWallVoice';
 import WallSoundChip from './sound/WallSoundChip';
 import WallFullscreenChip from './WallFullscreenChip';
+import WallCalendarChip from './WallCalendarChip';
+import { calendarHealth, calendarIssueText } from '@/utils/wall/wallCalendarHealth';
 import WallAlertCard from './alerts/WallAlertCard';
 import { useWallAlerts } from './alerts/useWallAlerts';
 import { alertWords } from '@/utils/wall/wallAlerts';
@@ -387,6 +389,8 @@ const WallApp: React.FC<WallAppProps> = ({ onLeave }) => {
   // Full screen is only for a paired display in a Safari tab (a Home Screen app already is).
   const canGoFullscreen = data.isDisplay && canFullscreen();
   const offerFullscreen = canGoFullscreen && !fullscreen && overlay !== 'gear';
+  // Recomputed each minute with the clock: old times must never pass for current ones.
+  const calendarIssue = calendarIssueText(calendarHealth(data.calendarFeeds, runtime.now.getTime()), runtime.now.getTime(), runtime.timeZone);
 
   // The resting calendar screen: Board unless Settings picks Week (`?board=1` forces it).
   const showingBoard = data.settings.home === 'board' || isBoardPreview();
@@ -531,9 +535,10 @@ const WallApp: React.FC<WallAppProps> = ({ onLeave }) => {
             {overlay === 'weather' && runtime.weather && (
               <WallForecastSheet weather={runtime.weather} place={data.settings.weather?.label} onClose={() => setOverlay('none')} />
             )}
-            {data.ready && !runtime.nightShowing && (offerFullscreen || soundState === 'locked') && (
+            {data.ready && !runtime.nightShowing && (offerFullscreen || soundState === 'locked' || calendarIssue) && (
               <div className="chips">
                 {offerFullscreen && <WallFullscreenChip onTap={() => toggleFullscreen(rootRef.current)} />}
+                {calendarIssue && <WallCalendarChip onTap={() => toaster.show(calendarIssue)} />}
                 {soundState === 'locked' && <WallSoundChip />}
               </div>
             )}

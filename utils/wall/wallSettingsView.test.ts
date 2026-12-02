@@ -57,4 +57,11 @@ describe('feedStatus', () => {
       feedStatus({ ...base, stale: true, lastError: 'x', lastSuccessAt: '2026-10-01T18:00:00Z' }, NOW)
     ).toEqual({ text: "Hasn't updated since Oct 1 · re-paste the link", tone: 'stale' });
   });
+  it('flags a feed the server has stopped syncing, even when its last sync went fine', () => {
+    expect(feedStatus({ ...base, lastSyncAt: ago(44), lastSuccessAt: ago(44) }, NOW).tone).toBe('ok');
+    expect(feedStatus({ ...base, lastSyncAt: ago(180), lastSuccessAt: ago(180) }, NOW)).toEqual({
+      text: 'Last synced 3 h ago · the wall is retrying',
+      tone: 'stale',
+    });
+  });
 });

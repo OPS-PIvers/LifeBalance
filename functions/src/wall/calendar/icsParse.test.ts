@@ -116,6 +116,96 @@ describe("expandIcs", () => {
     ]);
   });
 
+  // A series written with DTSTART;TZID=… whose RECURRENCE-ID or EXDATE is in
+  // UTC (or the other way round) names the same occurrence. Comparing them as
+  // written lost the change: a practice moved from 6:00 to 5:30 still read 6:00.
+  it("moves an occurrence whose RECURRENCE-ID is written in UTC", () => {
+    const text = cal(
+      "BEGIN:VEVENT",
+      "UID:hockey",
+      "DTSTART;TZID=America/Chicago:20261202T180000",
+      "DTEND;TZID=America/Chicago:20261202T190000",
+      "RRULE:FREQ=WEEKLY;COUNT=3",
+      "SUMMARY:Hockey",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:hockey",
+      "RECURRENCE-ID:20261210T000000Z",
+      "DTSTART;TZID=America/Chicago:20261209T173000",
+      "DTEND;TZID=America/Chicago:20261209T183000",
+      "SUMMARY:Hockey",
+      "END:VEVENT"
+    );
+    const { rows } = expandIcs(text, opts({ windowStart: "2026-12-01", windowEnd: "2026-12-31" }));
+    expect(rows.map((r) => [r.date, r.start?.slice(11, 16), r.end?.slice(11, 16)])).toEqual([
+      ["2026-12-02", "18:00", "19:00"],
+      ["2026-12-09", "17:30", "18:30"],
+      ["2026-12-16", "18:00", "19:00"],
+    ]);
+  });
+
+  it("moves an occurrence of a UTC series whose RECURRENCE-ID has a TZID", () => {
+    const text = cal(
+      "BEGIN:VEVENT",
+      "UID:hockey",
+      "DTSTART:20261203T000000Z",
+      "DTEND:20261203T010000Z",
+      "RRULE:FREQ=WEEKLY;COUNT=3",
+      "SUMMARY:Hockey",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:hockey",
+      "RECURRENCE-ID;TZID=America/Chicago:20261209T180000",
+      "DTSTART;TZID=America/Chicago:20261209T173000",
+      "DTEND;TZID=America/Chicago:20261209T183000",
+      "SUMMARY:Hockey",
+      "END:VEVENT"
+    );
+    const { rows } = expandIcs(text, opts({ windowStart: "2026-12-01", windowEnd: "2026-12-31" }));
+    expect(rows.map((r) => r.start?.slice(11, 16))).toEqual(["18:00", "17:30", "18:00"]);
+  });
+
+  it("drops an occurrence whose EXDATE or cancelled override is written in UTC", () => {
+    const text = cal(
+      "BEGIN:VEVENT",
+      "UID:hockey",
+      "DTSTART;TZID=America/Chicago:20261202T180000",
+      "DTEND;TZID=America/Chicago:20261202T190000",
+      "RRULE:FREQ=WEEKLY;COUNT=4",
+      "EXDATE:20261210T000000Z",
+      "SUMMARY:Hockey",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:hockey",
+      "RECURRENCE-ID:20261217T000000Z",
+      "DTSTART;TZID=America/Chicago:20261216T180000",
+      "STATUS:CANCELLED",
+      "SUMMARY:Hockey",
+      "END:VEVENT"
+    );
+    const { rows } = expandIcs(text, opts({ windowStart: "2026-12-01", windowEnd: "2026-12-31" }));
+    expect(rows.map((r) => r.date)).toEqual(["2026-12-02", "2026-12-23"]);
+  });
+
+  it("keeps a moved occurrence's row id, so the wall updates it in place", () => {
+    const series = [
+      "BEGIN:VEVENT",
+      "UID:hockey",
+      "DTSTART;TZID=America/Chicago:20261202T180000",
+      "RRULE:FREQ=WEEKLY;COUNT=2",
+      "SUMMARY:Hockey",
+      "END:VEVENT",
+    ];
+    const window = opts({ windowStart: "2026-12-01", windowEnd: "2026-12-31" });
+    const before = expandIcs(cal(...series), window).rows;
+    const after = expandIcs(
+      cal(...series, "BEGIN:VEVENT", "UID:hockey", "RECURRENCE-ID:20261210T000000Z", "DTSTART;TZID=America/Chicago:20261209T173000", "SUMMARY:Hockey", "END:VEVENT"),
+      window
+    ).rows;
+    expect(after.map((r) => r.id)).toEqual(before.map((r) => r.id));
+    expect(after[1]?.start?.slice(11, 16)).toBe("17:30");
+  });
+
   it("converts another zone's events into the household zone (iCloud public link)", () => {
     const text = cal(
       "BEGIN:VEVENT",

@@ -163,9 +163,34 @@ function toInstant(t: IcalTime, tzid: string | null, ctx: ZoneContext): Date {
   return fromZonedTime(wallClock(t), ctx.householdZone);
 }
 
-function tzidOf(component: IcalComponent, prop: "dtstart" | "dtend"): string | null {
+function tzidOf(component: IcalComponent, prop: "dtstart" | "dtend" | "recurrence-id"): string | null {
   const value = component.getFirstProperty(prop)?.getParameter("tzid");
   return typeof value === "string" ? value : null;
+}
+
+/**
+ * Which occurrence of a series a time names, independent of how it's written.
+ * RECURRENCE-ID and EXDATE may be written in UTC ("…T000000Z") while DTSTART
+ * carries a TZID, or the other way round. ical.js compares them as written
+ * (its zones aren't registered here, see the header), so a moved occurrence
+ * kept its old time and a cancelled one still showed. Comparing instants
+ * matches them whichever form each side uses.
+ */
+function occurrenceKey(t: IcalTime, tzid: string | null, ctx: ZoneContext): string {
+  return t.isDate ? `d:${dateOnly(t)}` : `t:${toInstant(t, tzid, ctx).getTime()}`;
+}
+
+/** The series' EXDATEs as occurrence keys, each read with its own TZID. */
+function excludedKeys(component: IcalComponent, ctx: ZoneContext): Set<string> {
+  const keys = new Set<string>();
+  for (const prop of component.getAllProperties("exdate")) {
+    const raw = prop.getParameter("tzid");
+    const tzid = typeof raw === "string" ? raw : null;
+    for (const value of prop.getValues()) {
+      if (value instanceof ICAL.Time) keys.add(occurrenceKey(value, tzid, ctx));
+    }
+  }
+  return keys;
 }
 
 function cleanText(raw: unknown): string {
@@ -348,14 +373,19 @@ export function expandIcs(text: string, opts: ExpandOptions): ExpandResult {
   const floor = iterationFloor(opts.windowStart);
 
   outer: for (const [uid, master] of masters) {
+    // Single-occurrence overrides are matched by instant (occurrenceKey);
+    // only RANGE=THISANDFUTURE ones go through ical.js.
+    const moved = new Map<string, IcalEvent>();
     for (const ex of overrides.get(uid) ?? []) {
       try {
-        master.relateException(ex);
+        if (ex.modifiesFuture()) master.relateException(ex);
+        else moved.set(occurrenceKey(ex.recurrenceId, tzidOf(ex.component, "recurrence-id"), ctx), ex);
       } catch {
         // An override that doesn't belong to this series is ignored.
       }
     }
     overrides.delete(uid);
+    const masterTzid = tzidOf(master.component, "dtstart");
 
     let iterator: ReturnType<IcalEvent["iterator"]> | null = null;
     try {
@@ -363,6 +393,12 @@ export function expandIcs(text: string, opts: ExpandOptions): ExpandResult {
     } catch {
       skipped++;
       continue;
+    }
+    let excluded: Set<string>;
+    try {
+      excluded = excludedKeys(master.component, ctx);
+    } catch {
+      excluded = new Set();
     }
     if (!iterator) {
       let single: WallEventRow[];
@@ -389,13 +425,21 @@ export function expandIcs(text: string, opts: ExpandOptions): ExpandResult {
       if (key < floor) continue;
       let occRows: WallEventRow[];
       try {
-        const details = master.getOccurrenceDetails(next);
-        const occ: Occurrence = {
-          item: details.item,
-          start: details.startDate,
-          end: details.endDate ?? details.startDate,
-          recurrenceKey: details.recurrenceId.toString(),
-        };
+        const nextKey = occurrenceKey(next, masterTzid, ctx);
+        if (excluded.has(nextKey)) continue;
+        const override = moved.get(nextKey);
+        let occ: Occurrence;
+        if (override) {
+          occ = { item: override, start: override.startDate, end: override.endDate ?? override.startDate, recurrenceKey: next.toString() };
+        } else {
+          const details = master.getOccurrenceDetails(next);
+          occ = {
+            item: details.item,
+            start: details.startDate,
+            end: details.endDate ?? details.startDate,
+            recurrenceKey: details.recurrenceId.toString(),
+          };
+        }
         occRows = rowsFor(occ, uid, opts, ctx);
       } catch {
         skipped++;
