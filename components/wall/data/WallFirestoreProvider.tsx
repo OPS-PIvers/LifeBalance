@@ -108,17 +108,24 @@ const WallFirestoreProvider: React.FC<WallFirestoreProviderProps> = ({ onRevoked
     // Only the display's OWN doc decides "revoked": rules deny reading it
     // once its status isn't 'active'. Other listeners just log, so a
     // transient error elsewhere can't unpair the wall.
-    const revokedIfDenied = (error: { code?: string }) => {
-      if (error.code === 'permission-denied') onRevokedRef.current();
-      else console.error('[wall] display listener failed:', error);
-    };
     // A Firestore listener that errors is dead for good. The wall runs for
     // weeks, so it listens again a minute later rather than showing that
     // listener's last snapshot until midnight.
     let retry: number | undefined;
+    const retryLater = () => {
+      if (retry === undefined) retry = window.setTimeout(() => setListenRound(n => n + 1), LISTENER_RETRY_MS);
+    };
+    const revokedIfDenied = (error: { code?: string }) => {
+      if (error.code === 'permission-denied') {
+        onRevokedRef.current();
+        return;
+      }
+      console.error('[wall] display listener failed:', error);
+      retryLater();
+    };
     const logError = (name: string) => (error: unknown) => {
       console.error(`[wall] ${name} listener failed:`, error);
-      if (retry === undefined) retry = window.setTimeout(() => setListenRound(n => n + 1), LISTENER_RETRY_MS);
+      retryLater();
     };
     const base = `households/${householdId}`;
     const today = parseISO(localToday);

@@ -166,10 +166,11 @@ describe('WallFirestoreProvider listener recovery', () => {
       expect(eventBounds()).toHaveLength(1);
       act(() => firestore.errorHandlers.get('households/h1/wallEvents')?.({ code: 'unavailable' }));
       act(() => firestore.errorHandlers.get('households/h1/calendarFeeds')?.({ code: 'unavailable' }));
+      act(() => firestore.errorHandlers.get('households/h1/displays/d1')?.({ code: 'unavailable' }));
       act(() => vi.advanceTimersByTime(59_000));
       expect(eventBounds()).toHaveLength(1);
       act(() => vi.advanceTimersByTime(1_000));
-      // One re-attach for both errors, with the same window.
+      // One re-attach for all three errors (the display doc too), with the same window.
       expect(eventBounds()).toHaveLength(2);
       expect(eventBounds()[0]?.unsub).toHaveBeenCalledTimes(1);
       expect(eventBounds()[1]?.bounds).toEqual(eventBounds()[0]?.bounds);
