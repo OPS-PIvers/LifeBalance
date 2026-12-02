@@ -9,6 +9,7 @@ import {
   rowHash,
   shouldMarkStale,
   syncKey,
+  ROWS_VERSION,
   toEventDoc,
   wallWindow,
   type BillItem,
@@ -38,6 +39,10 @@ describe("syncKey", () => {
     expect(syncKey(w, "America/Denver", "u1")).not.toBe(base);
     expect(syncKey(w, "America/Chicago", "family")).not.toBe(base);
     expect(syncKey({ ...w, start: "2026-10-01" }, "America/Chicago", "u1")).not.toBe(base);
+  });
+
+  it("carries the rows version, so a parser fix recomputes feeds whose body hasn't changed", () => {
+    expect(syncKey({ start: "2026-09-01", end: "2027-01-31" }, "America/Chicago", "u1")).toBe(`v${ROWS_VERSION}|2026-09-01|2027-01-31|America/Chicago|u1`);
   });
 });
 

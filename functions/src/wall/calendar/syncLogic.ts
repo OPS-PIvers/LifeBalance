@@ -44,12 +44,20 @@ export function resolveTimeZone(...candidates: unknown[]): string {
 }
 
 /**
+ * Bump when the way rows are computed from a feed changes, so the next sync
+ * recomputes every feed instead of skipping an unchanged body. Unchanged rows
+ * hash the same, so only the rows the change affects are rewritten.
+ * 2: moved/cancelled occurrences matched by instant (icsParse.ts occurrenceKey).
+ */
+export const ROWS_VERSION = 2;
+
+/**
  * Identifies what a feed's rows were computed against. When it changes (the
- * window rolled into a new month, the zone or owner changed), a 304 from the
- * feed server isn't enough: the rows must be recomputed.
+ * window rolled into a new month, the zone or owner changed, the parser
+ * changed), a 304 from the feed server isn't enough: the rows must be recomputed.
  */
 export function syncKey(window: WallWindow, timeZone: string, ownerKey: string): string {
-  return `${window.start}|${window.end}|${timeZone}|${ownerKey}`;
+  return `v${ROWS_VERSION}|${window.start}|${window.end}|${timeZone}|${ownerKey}`;
 }
 
 export interface BillItem extends BillCalendarItem {
