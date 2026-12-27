@@ -2,19 +2,15 @@ import React, { useMemo } from 'react';
 import { useTodos } from '@/contexts/FirebaseHouseholdContext';
 import { useModuleVisibility } from '@/hooks/useModuleVisibility';
 import { useFormatCurrency } from '@/hooks/useFormatCurrency';
-import { useDashboardTransactionStats } from '@/hooks/useDashboardTransactionStats';
+import { useDashboardTransactionStats, type TransactionActivityRow } from '@/hooks/useDashboardTransactionStats';
 import { Receipt, CheckSquare } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { Section, SurfaceList, Row } from '@/components/ui/Section';
 
-interface ActivityItem {
-  id: string;
-  type: 'transaction' | 'todo';
-  title: string;
-  subtitle: string;
-  timestamp: Date;
-  amount?: number;
-}
+/** A transaction row from the shared hook, or a completed to-do shaped like one. */
+type ActivityItem =
+  | TransactionActivityRow
+  | (Omit<TransactionActivityRow, 'type' | 'amount'> & { type: 'todo' });
 
 export const ActivityFeedWidget: React.FC = React.memo(() => {
   const { transactionActivityRows } = useDashboardTransactionStats();

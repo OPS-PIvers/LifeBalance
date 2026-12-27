@@ -81,17 +81,13 @@ export interface HabitRowMemberContext {
 }
 
 /** One member's share of a habit row's period, ready to draw. */
-export interface RowCompletionSegment {
+export type RowCompletionSegment = Pick<RowMember, 'displayName' | 'color' | 'photoURL'> & {
   memberId: string;
-  displayName: string;
-  color: string;
-  /** Google/Firebase profile photo, when the member has one. */
-  photoURL?: string;
   /** Attributed completions in the row's current period. */
   units: number;
   /** That member's OWN streak, in the habit's cadence (days / ISO weeks). */
   streak: number;
-}
+};
 
 type RosterMember = Pick<HouseholdMember, 'uid' | 'displayName' | 'avatarColor' | 'isManaged' | 'photoURL'>;
 

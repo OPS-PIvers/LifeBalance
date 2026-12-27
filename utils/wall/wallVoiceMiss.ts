@@ -1,4 +1,4 @@
-import type { WallVoiceMiss, WallVoiceMissKind } from '@/types/schema';
+import type { WallVoiceMiss } from '@/types/schema';
 
 /**
  * The wall's voice miss log (docs/DECISIONS.md "Voice misses"): what a
@@ -19,17 +19,10 @@ const STORAGE_KEY = 'LB_WALL_VOICE_MISSES';
 
 export type VoiceMissDraft = Omit<WallVoiceMiss, 'expireAt' | 'displayId'>;
 
-export interface VoiceMissInput {
-  kind: WallVoiceMissKind;
-  heard: string;
-  free?: string;
-  alternative?: string;
-  engine: WallVoiceMiss['engine'];
-  view: string;
-  did?: string;
-  appVersion: string;
-  now: Date;
-}
+export type VoiceMissInput = Pick<WallVoiceMiss, 'kind' | 'heard' | 'engine' | 'view' | 'did' | 'appVersion'> &
+  Partial<Pick<WallVoiceMiss, 'free' | 'alternative'>> & {
+    now: Date;
+  };
 
 const clip = (s: string | undefined) => (s ?? '').trim().slice(0, MISS_TEXT_MAX);
 

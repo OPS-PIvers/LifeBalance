@@ -1,7 +1,7 @@
 // Preset Habits Configuration
 // Effort levels map to base points for habits
 
-import { EffortLevel } from '@/types/schema';
+import type { EffortLevel, Habit } from '@/types/schema';
 
 // Consolidated effort level configuration
 // Points scale: easy = 1, medium = 2, hard = 3, very_hard = 5 — always a
@@ -62,17 +62,13 @@ export const EFFORT_COLORS: Record<EffortLevel, { bg: string; text: string }> = 
 // Category constant for negative habits
 export const NEGATIVE_CATEGORY = 'Negative / Avoidance';
 
-export interface PresetHabit {
-  id: string;
-  title: string;
-  category: string;
-  type: 'positive' | 'negative';
+export type PresetHabit = Pick<
+  Habit,
+  'id' | 'title' | 'category' | 'type' | 'scoringType' | 'period' | 'targetCount'
+> & {
   effortLevel: EffortLevel;
-  scoringType: 'incremental' | 'threshold';
-  period: 'daily' | 'weekly';
-  targetCount: number;
   description?: string;
-}
+};
 
 export const PRESET_HABITS: PresetHabit[] = [
   // ===== ACHIEVEMENTS =====

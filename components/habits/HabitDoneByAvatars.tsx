@@ -3,6 +3,7 @@ import { Flame } from 'lucide-react';
 import MemberAvatar from '@/components/ui/MemberAvatar';
 import HouseholdAvatar from '@/components/ui/HouseholdAvatar';
 import { Badge } from '@/components/ui/Badge';
+import type { RowCompletionSegment } from '@/utils/habitRowAttribution';
 
 /**
  * Badge-row "done by" avatars, each paired with its OWN streak chip —
@@ -99,18 +100,8 @@ const TIER_CLASS: Record<StreakTier, string> = {
     'bg-habit-streak/20 text-habit-streak border-habit-streak/50 dark:bg-habit-streak/20 dark:text-habit-streak dark:border-habit-streak/50',
 };
 
-export interface DoneByEntry {
-  memberId: string;
-  displayName: string;
-  /** Hex, from the shared member-color map — the fallback when there's no photo. */
-  color: string;
-  /** Google/Firebase profile photo, when the member has one. */
-  photoURL?: string;
-  /** Attributed completions in the row's current period. */
-  units: number;
-  /** That member's own streak, in the habit's cadence. */
-  streak: number;
-}
+/** One member's share of the row's period — the attribution helper's segment, drawn as-is. */
+export type DoneByEntry = RowCompletionSegment;
 
 interface HabitDoneByAvatarsProps {
   entries: readonly DoneByEntry[];

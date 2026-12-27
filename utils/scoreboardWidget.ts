@@ -270,16 +270,10 @@ export function calculateHouseholdShareForDateRange(
   return total;
 }
 
-export interface ScoreboardWeekStanding {
-  memberId: string;
-  name: string;
-  avatarColor?: string;
-  avatarEmoji?: string;
-  photoURL?: string;
+export type ScoreboardWeekStanding = Omit<ScoreboardStanding, 'today' | 'weekly'> & {
   /** This member's derived points for the selected week. */
   points: number;
-  isLeader: boolean;
-}
+};
 
 type StandingMember = Pick<HouseholdMember, 'uid' | 'displayName' | 'avatarColor' | 'avatarEmoji' | 'photoURL'>;
 

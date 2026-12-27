@@ -16,6 +16,7 @@ import {
   getMultiplier,
   pauseBridgeDates,
   isHabitPaused,
+  type HabitPeriod,
 } from "./streakLogic";
 
 export interface Habit {
@@ -25,7 +26,7 @@ export interface Habit {
   type: "positive" | "negative";
   basePoints: number;
   scoringType: "incremental" | "threshold";
-  period: "daily" | "weekly";
+  period: HabitPeriod;
   targetCount: number;
   count: number;
   totalCount: number;

@@ -1,23 +1,17 @@
 import React, { useMemo } from 'react';
 import { Check, ChevronRight, Plus } from 'lucide-react';
 import { dueTodayChecklist } from '@/utils/wall/wallCalendar';
-import type { WallPeople } from '@/utils/wall/wallPeople';
-import type { WallWeather } from '@/utils/wall/wallWeather';
+import type { WallDayProps } from './WallDay';
 import { useWallData } from '@/components/wall/data/wallData';
 import { useWallListActions } from '@/components/wall/lists/useWallListActions';
 import { WallWeatherIcon } from '@/components/wall/WallIcons';
 import WallSubtasks, { WallStepCount } from '@/components/wall/lists/WallSubtasks';
 
-interface WallDayPanelProps {
-  date: string;
-  today: string;
-  timeZone: string;
-  people: WallPeople;
-  weather: WallWeather | null;
-  /** Opens the add sheet with this day as the due date. */
-  onAddTodo: (date: string) => void;
-  onOpenMeal: (date: string) => void;
-}
+/** The day view's own props, passed straight through. */
+type WallDayPanelProps = Pick<
+  WallDayProps,
+  'date' | 'today' | 'timeZone' | 'people' | 'weather' | 'onAddTodo' | 'onOpenMeal'
+>;
 
 /**
  * Day view's right panel: what belongs to the day on screen, not the Week

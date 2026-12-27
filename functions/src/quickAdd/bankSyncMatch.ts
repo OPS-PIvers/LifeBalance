@@ -40,6 +40,7 @@
  */
 
 import type { BankEmailWithdrawal } from "./bankEmailParser";
+import type { CalendarItemDoc } from "../shared/bills";
 import { namesSimilar, merchantSimilar, INCOME_CATEGORY } from "./transactionIdentity";
 import { pickFillTarget, type ReconcileCandidate } from "./reconcile";
 import { pickMerchantRule, type MerchantRule } from "./merchantRules";
@@ -79,17 +80,11 @@ export interface PendingConfirmCandidate {
  * template doc id (where learned aliases are written); for a one-off item `id`
  * is the real doc id and `templateId` is undefined.
  */
-export interface BillPayCandidate {
-  id: string;
+export type BillPayCandidate = Pick<CalendarItemDoc, "id" | "title" | "amount" | "date"> & {
   templateId?: string;
-  title: string;
-  /** Decimal dollars. */
-  amount: number;
-  /** yyyy-MM-dd (the occurrence's due date). */
-  date: string;
   isRecurringInstance: boolean;
   bankDescriptorAliases?: string[];
-}
+};
 
 // ---------------------------------------------------------------------------
 // Tuning constants (exported so tests pin them)
@@ -569,13 +564,7 @@ export function isMessageAlreadyProcessed(
 }
 
 /** Minimal income-calendar-item shape for bill retro-attribution. */
-export interface PaidIncomeLike {
-  type: "income" | "expense";
-  isPaid: boolean;
-  isDeleted?: boolean;
-  /** yyyy-MM-dd. */
-  date: string;
-}
+export type PaidIncomeLike = Pick<CalendarItemDoc, "type" | "isPaid" | "isDeleted" | "date">;
 
 /**
  * Pay-period id for a PAID BILL, mirroring the client `payCalendarItem`

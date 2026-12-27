@@ -9,6 +9,32 @@ import {
 } from "./recurrenceSchedule";
 
 /**
+ * A `calendarItems` doc as the server reads it (mirrors `CalendarItem` in
+ * types/schema.ts, which functions source can't import). Recurring bills are a
+ * TEMPLATE doc whose `date` is the anchor occurrence; paying or deleting one
+ * occurrence writes an INSTANCE doc carrying `parentRecurringId` plus
+ * `isPaid`/`isDeleted`. Modules that need fewer fields `Pick` from this.
+ */
+export interface CalendarItemDoc {
+  id: string;
+  title: string;
+  amount: number;
+  date: string; // yyyy-MM-dd
+  type: "income" | "expense";
+  isPaid: boolean;
+  isRecurring?: boolean;
+  frequency?: "weekly" | "bi-weekly" | "semi-monthly" | "monthly";
+  semiMonthlyDays?: number[];
+  weekendShift?: WeekendShift;
+  isDeleted?: boolean;
+  parentRecurringId?: string;
+  /** "This and future months" history; see utils/calendarRecurrence.ts. */
+  earlierAmounts?: EarlierAmount[];
+  /** A "Just this month" amount override instance doc. */
+  isOverride?: boolean;
+}
+
+/**
  * Shape of the calendarItems docs the bill-facing jobs care about. Recurring
  * bills are stored as a single TEMPLATE doc whose `date` is the original anchor
  * occurrence and is never advanced — future occurrences are derived from it

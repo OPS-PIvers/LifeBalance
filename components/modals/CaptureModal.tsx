@@ -83,15 +83,10 @@ const CAPTURE_TAB_MODULE: Record<ModalTab, 'money' | 'todos' | 'shopping'> = {
   shopping: 'shopping',
 };
 
-interface ManualInitialData {
-  amount?: string;
-  merchant?: string;
-  category?: string;
-  date?: string;
-  store?: string;
-  accountId?: string;
-  creditPayment?: boolean;
-}
+/** Prefill for the manual form; `amount` is the field's raw text. */
+type ManualInitialData = Partial<
+  Pick<Transaction, 'merchant' | 'category' | 'date' | 'store' | 'accountId' | 'creditPayment'>
+> & { amount?: string };
 
 const CaptureModal: React.FC<CaptureModalProps> = ({ isOpen, onClose, initialManualData }) => {
   const { addTransaction, addTransactions, updateTransaction, addCalendarItem, buckets, transactions, accounts, defaultAccountId } = useFinance();

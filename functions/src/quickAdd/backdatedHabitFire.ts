@@ -47,9 +47,8 @@ import {
   signedHabitPoints,
   streakEndingOnForPeriod,
   streakForPeriod,
-  type HabitPeriod,
 } from "./streakLogic";
-import { isHabitStale } from "./habitProcessor";
+import { isHabitStale, type Habit } from "./habitProcessor";
 
 /**
  * Maximum age (in days) of a date a fire may be credited to. Mirrors
@@ -64,22 +63,24 @@ export function isWithinBackdateWindow(fireDate: string, today: string): boolean
 }
 
 /** The habit fields a back-dated fire reads. */
-export interface BackdatableHabit {
-  id: string;
-  type: "positive" | "negative";
-  basePoints: number;
-  scoringType: "incremental" | "threshold";
-  period: HabitPeriod;
-  targetCount: number;
-  count: number;
-  totalCount: number;
-  completedDates: string[];
-  streakDays: number;
+export type BackdatableHabit = Pick<
+  Habit,
+  | "id"
+  | "type"
+  | "basePoints"
+  | "scoringType"
+  | "period"
+  | "targetCount"
+  | "count"
+  | "totalCount"
+  | "completedDates"
+  | "streakDays"
+  | "frozenDates"
+  | "pausedUntil"
+> & {
   lastUpdated: string;
-  frozenDates?: string[];
-  pausedUntil?: string;
   archivedAt?: string;
-}
+};
 
 /**
  * Mirrors `BackdatedHabitFireDelta` in utils/habitTriggerFire.ts. Plain data —

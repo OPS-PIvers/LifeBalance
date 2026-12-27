@@ -1,22 +1,18 @@
 import React, { useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Check } from 'lucide-react';
-import type { CalendarItem, HalfAllocationKind, HalfPlan } from '@/types/schema';
+import type { CalendarItem, HalfAllocationKind } from '@/types/schema';
 import { useFormatCurrency } from '@/hooks/useFormatCurrency';
 import SheetRowDrawer, { type RowTarget } from '@/components/budget/sheet/SheetRowDrawer';
 import { ALLOCATION_LABELS, useHalfSheet } from '@/components/budget/sheet/useHalfSheet';
 import { cn } from '@/utils/cn';
 import { sumMoney } from '@/utils/money';
-import type { HalfSummary } from '@/utils/halfPlan';
 import { ordinal, phoneBlocks, quietLabel } from '@/utils/sheetLayout';
 import type { PayHalf } from '@/utils/payPeriodHalves';
+import type { HalfSheetProps } from '@/components/budget/sheet/HalfSheet';
 
-export interface HalfPhoneProps {
-  half: PayHalf;
-  plan: HalfPlan;
-  isSeed: boolean;
-  summary: HalfSummary;
-  today: string;
+/** The phone layout of the same half `HalfSheet` draws on desktop. */
+export interface HalfPhoneProps extends Pick<HalfSheetProps, 'half' | 'plan' | 'isSeed' | 'summary' | 'today'> {
   /** The half switcher, shown under the paycheck card. */
   tabs: React.ReactNode;
   /** Shown above the remainder when this is the half we're in. */

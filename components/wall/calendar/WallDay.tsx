@@ -18,7 +18,7 @@ import type { WallWeather } from '@/utils/wall/wallWeather';
 import { useWallData } from '@/components/wall/data/wallData';
 import WallDayPanel from './WallDayPanel';
 
-interface WallDayProps {
+export interface WallDayProps {
   date: string;
   today: string;
   now: Date;
@@ -26,6 +26,7 @@ interface WallDayProps {
   people: WallPeople;
   weather: WallWeather | null;
   onDate: (date: string) => void;
+  /** Opens the add sheet with this day as the due date. */
   onAddTodo: (date: string) => void;
   onOpenMeal: (date: string) => void;
 }

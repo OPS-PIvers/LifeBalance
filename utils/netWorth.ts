@@ -14,12 +14,10 @@
  * but inputs/outputs are decimal dollars (see CLAUDE.md Safe-to-Spend notes).
  */
 
+import type { Account } from '@/types/schema';
 import { sumMoney, subtractMoney } from '@/utils/money';
 
-export interface NetWorthAccountLike {
-  type: 'checking' | 'savings' | 'credit';
-  balance: number;
-}
+export type NetWorthAccountLike = Pick<Account, 'type' | 'balance'>;
 
 export interface NetWorthTotals {
   totalAssets: number;

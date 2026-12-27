@@ -24,31 +24,25 @@
  */
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 
-import { INCOME_CATEGORY } from '@/types/schema';
+import { INCOME_CATEGORY, type Transaction } from '@/types/schema';
 
 /** Verdict returned by {@link isLikelyDuplicate}. */
 export type DuplicateVerdict = 'duplicate' | 'possible' | 'distinct';
 
 /** Minimal shape {@link fingerprint}/{@link isLikelyDuplicate} need from a transaction-like row. */
-export interface IdentityTransaction {
-  amount: number;
-  merchant: string;
-  /** yyyy-MM-dd local date string. */
-  date: string;
-  category: string;
-  status: 'verified' | 'pending_review';
-  accountId?: string;
-  /** Apple Pay $0 pre-authorization stub awaiting its real amount. */
-  needsAmount?: boolean;
-  /**
-   * The bank's verbatim descriptor text for this purchase, when known — e.g.
-   * a statement screenshot's raw row text ("PURCHASE JIMMY JOHNS MINNEAPOLIS
-   * MN CARD7752") captured alongside a cleaned display `merchant` ("Jimmy
-   * Johns"). Used ONLY for identity comparison ({@link identityNames} /
-   * {@link namesSimilar}), never for display.
-   */
-  bankDescriptor?: string;
-}
+export type IdentityTransaction = Pick<
+  Transaction,
+  | 'amount'
+  | 'merchant'
+  | 'date'
+  | 'category'
+  | 'status'
+  | 'accountId'
+  | 'needsAmount'
+  // Used ONLY for identity comparison ({@link identityNames} /
+  // {@link namesSimilar}), never for display.
+  | 'bankDescriptor'
+>;
 
 /** Calendar-day window within which a Plaid post-date can lag the original capture. */
 export const DUPLICATE_WINDOW_DAYS = 3;

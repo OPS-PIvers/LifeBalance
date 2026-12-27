@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Meal } from '@/types/schema';
+import { Meal, MealPlanItem } from '@/types/schema';
 import { Drawer } from '@/components/ui/Drawer';
 import { Button } from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -20,8 +20,8 @@ interface AddMealModalProps {
   editingMealId: string | null;
   currentMeal: Partial<Meal>;
   setCurrentMeal: React.Dispatch<React.SetStateAction<Partial<Meal>>>;
-  mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
-  setMealType: (type: 'breakfast' | 'lunch' | 'dinner' | 'snack') => void;
+  mealType: MealPlanItem['type'];
+  setMealType: (type: MealPlanItem['type']) => void;
   onOpenCookbook: () => void;
   onOpenAI: () => void;
   onOpenImport?: () => void;

@@ -25,15 +25,11 @@
  * and inline `backgroundColor` — the same precedent `utils/avatarColor.ts`
  * already sets for avatar backgrounds.
  */
+import type { HouseholdMember } from '@/types/schema';
 import { pickAvatarColor, resolveAvatarColor } from '@/utils/avatarColor';
 
 /** The minimum a member must carry to be colored. */
-export interface ColorableMember {
-  uid: string;
-  avatarColor?: string;
-  /** A login-less managed (kid) profile — excluded from the adult sequence. */
-  isManaged?: boolean;
-}
+export type ColorableMember = Pick<HouseholdMember, 'uid' | 'avatarColor' | 'isManaged'>;
 
 /** uid → hex color, for every member of the household. */
 export type MemberColorMap = Readonly<Record<string, string>>;

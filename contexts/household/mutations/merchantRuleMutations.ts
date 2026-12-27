@@ -38,21 +38,7 @@ import { roundMoney } from '@/utils/money';
  * `createdAt`, `matchCount` and `lastMatchedAt`: those are bookkeeping fields
  * owned by this module and the sync pipeline, never by the editor form.
  */
-export interface MerchantRuleDraft {
-  pattern: string;
-  /** Cent-exact qualifier in decimal dollars. Omit for a bare (any-amount) rule. */
-  amount?: number;
-  /** Friendly display name. Omit for a category-only / bill-only rule. */
-  name?: string;
-  category?: string;
-  /** Calendar item id this descriptor should auto-pay. */
-  billId?: string;
-  /** Matching charges don't break a no-spend day. */
-  exempt?: boolean;
-}
-
-/** The draft-owned half of a stored rule: everything except the bookkeeping keys. */
-type MerchantRuleFields = Pick<
+export type MerchantRuleDraft = Pick<
   MerchantRule,
   'pattern' | 'amount' | 'name' | 'category' | 'billId' | 'exempt'
 >;
@@ -94,8 +80,8 @@ const cleanText = (value: string | undefined): string | undefined => {
  * `functions/src/quickAdd/noSpendDay.ts`, so storing `false` would just be a
  * key that never reads back differently.
  */
-export function buildMerchantRuleFields(draft: MerchantRuleDraft): MerchantRuleFields {
-  const fields: MerchantRuleFields = { pattern: draft.pattern.trim() };
+export function buildMerchantRuleFields(draft: MerchantRuleDraft): MerchantRuleDraft {
+  const fields: MerchantRuleDraft = { pattern: draft.pattern.trim() };
 
   if (draft.amount !== undefined && Number.isFinite(draft.amount)) {
     fields.amount = roundMoney(draft.amount);

@@ -5,7 +5,7 @@ import type { Subtask, ToDo } from '@/types/schema';
 // unit-tested module (like utils/calendarRecurrence.ts) so the atomic
 // completion+spawn path in makeCompleteToDo stays trivial and testable.
 
-export type TodoFrequency = 'weekly' | 'bi-weekly' | 'monthly';
+export type TodoFrequency = NonNullable<ToDo['recurrence']>['frequency'];
 
 export const TODO_FREQUENCIES: readonly TodoFrequency[] = ['weekly', 'bi-weekly', 'monthly'] as const;
 

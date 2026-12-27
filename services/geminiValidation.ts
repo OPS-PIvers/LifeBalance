@@ -20,8 +20,12 @@
  */
 
 import type { Meal, InsightAction } from '@/types/schema';
-import type { WeeklyPlan } from '@/types/weeklyPlan';
 import type {
+  BankTransactionData,
+  GeneratedWeeklyPlan,
+  GroceryItem,
+  MealSuggestionResponse,
+  NaturalLanguageUnknownResponse,
   ReceiptLineItemsData,
   ParsedShoppingList,
   ParsedTodoList,
@@ -101,15 +105,6 @@ const expectRecord = (raw: unknown, context: string): Record<string, unknown> =>
 // Bank statement transactions
 // ---------------------------------------------------------------------------
 
-export interface BankTransactionLike {
-  merchant: string;
-  amount: number;
-  category: string;
-  date: string;
-  suggestedHabits?: string[];
-  store?: string;
-  rawDescriptor?: string;
-}
 
 /** Rules-parity cap (`firestore.rules`'s `bankDescriptor` field limit). */
 const MAX_RAW_DESCRIPTOR_LENGTH = 200;
@@ -127,9 +122,9 @@ function coerceRawDescriptor(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-export function validateBankTransactions(raw: unknown): BankTransactionLike[] {
+export function validateBankTransactions(raw: unknown): BankTransactionData[] {
   const arr = expectArray(raw, 'bankStatement');
-  return arr.map((entry, i): BankTransactionLike => {
+  return arr.map((entry, i): BankTransactionData => {
     const o = expectRecord(entry, `bankStatement[${i}]`);
     if (!isString(o['merchant'])) fail(`bankStatement[${i}]`, 'merchant must be a string');
     if (!isFiniteNumber(o['amount'])) fail(`bankStatement[${i}]`, 'amount must be a number');
@@ -143,7 +138,7 @@ export function validateBankTransactions(raw: unknown): BankTransactionLike[] {
     } else {
       o['rawDescriptor'] = rawDescriptor;
     }
-    return o as unknown as BankTransactionLike;
+    return o as unknown as BankTransactionData;
   });
 }
 
@@ -151,17 +146,8 @@ export function validateBankTransactions(raw: unknown): BankTransactionLike[] {
 // Meal suggestion
 // ---------------------------------------------------------------------------
 
-export interface MealSuggestionLike {
-  name: string;
-  description: string;
-  ingredients: { name: string; quantity: string }[];
-  instructions: string[];
-  recipeUrl: string;
-  tags: string[];
-  reasoning: string;
-}
 
-export function validateMealSuggestion(raw: unknown): MealSuggestionLike {
+export function validateMealSuggestion(raw: unknown): MealSuggestionResponse {
   const o = expectRecord(raw, 'mealSuggestion');
   if (!isString(o['name'])) fail('mealSuggestion', 'name must be a string');
   if (!isString(o['description'])) fail('mealSuggestion', 'description must be a string');
@@ -181,29 +167,23 @@ export function validateMealSuggestion(raw: unknown): MealSuggestionLike {
     if (!isString(ingObj['name'])) fail(`mealSuggestion.ingredients[${i}]`, 'name must be a string');
     if (!isString(ingObj['quantity'])) fail(`mealSuggestion.ingredients[${i}]`, 'quantity must be a string');
   });
-  return o as unknown as MealSuggestionLike;
+  return o as unknown as MealSuggestionResponse;
 }
 
 // ---------------------------------------------------------------------------
 // Grocery items (receipt parse)
 // ---------------------------------------------------------------------------
 
-export interface GroceryItemLike {
-  name: string;
-  quantity?: string;
-  category: string;
-  store?: string;
-}
 
-export function validateGroceryItems(raw: unknown): GroceryItemLike[] {
+export function validateGroceryItems(raw: unknown): GroceryItem[] {
   const arr = expectArray(raw, 'groceryReceipt');
-  return arr.map((entry, i): GroceryItemLike => {
+  return arr.map((entry, i): GroceryItem => {
     const o = expectRecord(entry, `groceryReceipt[${i}]`);
     if (!isString(o['name'])) fail(`groceryReceipt[${i}]`, 'name must be a string');
     if (!isString(o['category'])) fail(`groceryReceipt[${i}]`, 'category must be a string');
     if (!isOptString(o['quantity'])) fail(`groceryReceipt[${i}]`, 'quantity must be a string');
     if (!isOptString(o['store'])) fail(`groceryReceipt[${i}]`, 'store must be a string');
-    return o as unknown as GroceryItemLike;
+    return o as unknown as GroceryItem;
   });
 }
 
@@ -435,19 +415,7 @@ export function validateParsedExpense(raw: unknown): ParsedExpense {
  * Validates the "unknown type" one-shot natural-language response, which carries
  * a `detectedType` discriminant plus the union of all per-type data fields.
  */
-export interface NaturalLanguageUnknownLike {
-  detectedType: 'shopping' | 'todo' | 'expense' | 'unclear';
-  confidence: number;
-  items?: ParsedShoppingList['items'];
-  tasks?: ParsedTodoList['tasks'];
-  amount?: number;
-  merchant?: string;
-  category?: string;
-  notes?: string;
-  error?: string;
-}
-
-export function validateNaturalLanguageUnknown(raw: unknown): NaturalLanguageUnknownLike {
+export function validateNaturalLanguageUnknown(raw: unknown): NaturalLanguageUnknownResponse {
   const o = expectRecord(raw, 'naturalLanguage');
   const detected = o['detectedType'];
   if (!isString(detected) || !['shopping', 'todo', 'expense', 'unclear'].includes(detected)) {
@@ -469,7 +437,7 @@ export function validateNaturalLanguageUnknown(raw: unknown): NaturalLanguageUnk
     if (!isOptString(o['category'])) fail('naturalLanguage', 'category must be a string');
     if (!isOptString(o['notes'])) fail('naturalLanguage', 'notes must be a string');
   }
-  return o as unknown as NaturalLanguageUnknownLike;
+  return o as unknown as NaturalLanguageUnknownResponse;
 }
 
 // ---------------------------------------------------------------------------
@@ -505,13 +473,6 @@ export function validateRecipe(raw: unknown): Partial<Meal> {
 // Weekly plan (the raw shape Gemini returns; stores as array)
 // ---------------------------------------------------------------------------
 
-export interface GeneratedWeeklyPlanLike {
-  weekLabel?: string;
-  subtitle?: string;
-  stores?: { key: string; name: string; why?: string }[];
-  meals: WeeklyPlan['meals'];
-  items: WeeklyPlan['items'];
-}
 
 function validateWeeklyPlanStep(raw: unknown, context: string): void {
   const o = expectRecord(raw, context);
@@ -525,7 +486,7 @@ function validateWeeklyPlanStep(raw: unknown, context: string): void {
   if (!isOptNumber(o['timer'])) fail(context, 'timer must be a number');
 }
 
-export function validateGeneratedWeeklyPlan(raw: unknown): GeneratedWeeklyPlanLike {
+export function validateGeneratedWeeklyPlan(raw: unknown): GeneratedWeeklyPlan {
   const o = expectRecord(raw, 'weeklyPlan');
   if (!isOptString(o['weekLabel'])) fail('weeklyPlan', 'weekLabel must be a string');
   if (!isOptString(o['subtitle'])) fail('weeklyPlan', 'subtitle must be a string');
@@ -572,7 +533,7 @@ export function validateGeneratedWeeklyPlan(raw: unknown): GeneratedWeeklyPlanLi
     if (!isOptBoolean(it['staple'])) fail(`weeklyPlan.items[${i}]`, 'staple must be a boolean');
   });
 
-  return o as unknown as GeneratedWeeklyPlanLike;
+  return o as unknown as GeneratedWeeklyPlan;
 }
 
 // ---------------------------------------------------------------------------

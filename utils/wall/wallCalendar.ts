@@ -315,14 +315,9 @@ export function layoutDayBlocks(events: readonly WallEvent[], date: string, time
 }
 
 /** Day view's stand-in for events that don't fit: "+N more" in the last column. */
-export interface DayOverflow {
-  top: number;
-  height: number;
-  col: number;
-  cols: number;
-  cluster: number;
+export type DayOverflow = Pick<DayBlock, 'top' | 'height' | 'col' | 'cols' | 'cluster'> & {
   events: WallEvent[];
-}
+};
 
 /** Most events Day view draws side by side; past that, a column is narrower than a title. */
 export const DAY_MAX_COLS = 3;

@@ -109,7 +109,7 @@ const BudgetCalendar: React.FC = () => {
   // Form State
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
-  const [type, setType] = useState<'income' | 'expense'>('expense');
+  const [type, setType] = useState<CalendarItem['type']>('expense');
   const [date, setDate] = useState('');
   const [accountId, setAccountId] = useState('');
   const [isRecurring, setIsRecurring] = useState(false);
@@ -962,7 +962,7 @@ const BudgetCalendar: React.FC = () => {
              {/* Type Toggle */}
              <SegmentedControl
                value={type}
-               onChange={(val) => setType(val as 'income' | 'expense')}
+               onChange={(val) => setType(val as CalendarItem['type'])}
                name="Transaction Type"
                options={[
                  { value: 'expense', label: 'Expense', activeClassName: 'text-money-neg dark:text-money-negDark' },
