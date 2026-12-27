@@ -6,7 +6,55 @@ import { getUserHousehold } from '@/services/householdService';
 import { signOut as authServiceSignOut, completeRedirectSignIn } from '@/services/authService';
 import { getOpenSignup } from '@/services/appConfig';
 import toast from 'react-hot-toast';
-import { DISPLAY_UID_PREFIX, parseDisplayClaims } from '@/utils/wall/wallDevice';
+import {
+  DISPLAY_UID_PREFIX,
+  type DisplayClaims,
+  isNetworkError,
+  parseDisplayClaims,
+  rememberDisplayClaims,
+  rememberedDisplayClaims,
+} from '@/utils/wall/wallDevice';
+
+/** How often a wall that started offline, with nothing remembered, tries again. */
+const DISPLAY_CLAIMS_RETRY_MS = 30_000;
+
+/**
+ * Resolves a display user's claims. Reading them needs a fresh ID token,
+ * which needs the network once the hour-long token has expired, so a wall
+ * that starts offline can't. It must NOT be signed out for that: its refresh
+ * token is still good, and signing out throws the pairing away. Offline it
+ * uses the claims it remembered last time, or, with none, waits for the
+ * network and tries again. Returns null only for claims that were actually
+ * read and aren't a display's (or a non-network failure), and 'stale' when
+ * the signed-in user changed while it waited.
+ */
+async function readDisplayClaims(user: User): Promise<DisplayClaims | null | 'stale'> {
+  for (;;) {
+    try {
+      const { claims } = await user.getIdTokenResult();
+      const display = parseDisplayClaims(claims);
+      if (display) rememberDisplayClaims(user.uid, display);
+      return display;
+    } catch (error) {
+      if (!isNetworkError(error)) {
+        console.error('Reading display claims failed:', error);
+        return null;
+      }
+      const remembered = rememberedDisplayClaims(user.uid);
+      if (remembered) return remembered;
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          window.clearTimeout(timer);
+          window.removeEventListener('online', done);
+          resolve();
+        };
+        const timer = window.setTimeout(done, DISPLAY_CLAIMS_RETRY_MS);
+        window.addEventListener('online', done);
+      });
+      if (auth.currentUser?.uid !== user.uid) return 'stale';
+    }
+  }
+}
 
 interface AuthContextType {
   user: User | null;
@@ -57,19 +105,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // doc) and the Private Alpha guard (which would sign it out). The uid
       // prefix only decides whether to look; the claims are the authority.
       if (firebaseUser?.uid.startsWith(DISPLAY_UID_PREFIX)) {
-        try {
-          const { claims } = await firebaseUser.getIdTokenResult();
-          if (auth.currentUser?.uid !== firebaseUser.uid) return;
-          const display = parseDisplayClaims(claims);
-          if (display) {
-            setDisplayId(display.did);
-            setHouseholdIdState(display.hid);
-            setAccessDeniedEmail(null);
-            setLoading(false);
-            return;
-          }
-        } catch (error) {
-          console.error('Reading display claims failed:', error);
+        const result = await readDisplayClaims(firebaseUser);
+        if (auth.currentUser?.uid !== firebaseUser.uid || result === 'stale') return;
+        if (result) {
+          setDisplayId(result.did);
+          setHouseholdIdState(result.hid);
+          setAccessDeniedEmail(null);
+          setLoading(false);
+          return;
         }
         // A display-shaped uid without valid claims (revoked and deleted, or
         // tampered): sign it out rather than treat it as a person.
