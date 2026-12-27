@@ -1,6 +1,6 @@
 import React from 'react';
 import { Home } from 'lucide-react';
-import MemberAvatar from '@/components/ui/MemberAvatar';
+import MemberAvatar, { type MemberAvatarProps } from '@/components/ui/MemberAvatar';
 
 /**
  * The HOUSEHOLD badge — a house glyph on a neutral brand fill.
@@ -25,18 +25,11 @@ import MemberAvatar from '@/components/ui/MemberAvatar';
  * drop white-on-fill contrast to roughly 2:1 exactly where the surface is
  * darkest.
  */
-export interface HouseholdAvatarProps {
-  /** Diameter in px — match the member avatars it sits beside. */
-  size: number;
-  /** White separating ring, ON by default (same default as MemberAvatar). */
-  ring?: boolean;
-  /** Accessible name; omit when adjacent text already names it. */
-  alt?: string;
-  title?: string;
-  className?: string;
-  /** Forwarded to MemberAvatar so scoreboard/drawer rows stay queryable. */
-  'data-testid'?: string;
-}
+export type HouseholdAvatarProps = Pick<
+  MemberAvatarProps,
+  // `size` should match the member avatars it sits beside; `ring` is ON by default there too.
+  'size' | 'ring' | 'alt' | 'title' | 'className' | 'data-testid'
+>;
 
 const HouseholdAvatar: React.FC<HouseholdAvatarProps> = ({
   size,

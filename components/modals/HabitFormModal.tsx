@@ -95,9 +95,9 @@ const HabitFormModal: React.FC<HabitFormModalProps> = ({ isOpen, onClose, editin
   // the edit case; the defaults match the reset branch below for the new case.
   const [title, setTitle] = useState(() => editingHabit?.title ?? '');
   const [category, setCategory] = useState<string>(() => editingHabit ? canonicalCategory(editingHabit.category) : defaultCategory);
-  const [type, setType] = useState<'positive' | 'negative'>(() => editingHabit?.type ?? 'positive');
-  const [scoringType, setScoringType] = useState<'incremental' | 'threshold'>(() => editingHabit?.scoringType || 'threshold');
-  const [period, setPeriod] = useState<'daily' | 'weekly'>(() => editingHabit?.period ?? 'daily');
+  const [type, setType] = useState<Habit['type']>(() => editingHabit?.type ?? 'positive');
+  const [scoringType, setScoringType] = useState<Habit['scoringType']>(() => editingHabit?.scoringType || 'threshold');
+  const [period, setPeriod] = useState<Habit['period']>(() => editingHabit?.period ?? 'daily');
   const [basePoints, setBasePoints] = useState(() => editingHabit ? editingHabit.basePoints.toString() : '10');
   const [targetCount, setTargetCount] = useState(() => editingHabit ? editingHabit.targetCount.toString() : '1');
   // F-HABITS-01: planned-break end date (yyyy-MM-dd) — editable only when editing
@@ -133,9 +133,9 @@ const HabitFormModal: React.FC<HabitFormModalProps> = ({ isOpen, onClose, editin
   // habit that credits nobody, from a setting they were never shown. Habits
   // saved before `handleSave` stopped carrying the stale value can still hold
   // one, and there is no migration, so this guard is what covers them.
-  const seedCreditMode = (habit: Habit | undefined): 'members' | 'household' =>
+  const seedCreditMode = (habit: Habit | undefined): NonNullable<Habit['creditMode']> =>
     habit && !habit.assignedTo ? (habit.creditMode ?? 'members') : 'members';
-  const [creditMode, setCreditMode] = useState<'members' | 'household'>(
+  const [creditMode, setCreditMode] = useState<NonNullable<Habit['creditMode']>>(
     () => seedCreditMode(editingHabit),
   );
   // Pre-seed the EDIT single-select ONLY when the habit's existing assignee is

@@ -76,12 +76,13 @@
 import {
   CREDIT_CARD_CATEGORY,
   INCOME_CATEGORY,
+  type CalendarItem,
   type Habit,
-  type HabitCompletedBy,
-  type HabitFrozenDatesBy,
+  type HouseholdMember,
   type RecapDayPoints,
   type RecapMemberFacts,
   type RecapUnattributedSplit,
+  type Transaction,
   type WeeklyRecap,
 } from '@/types/schema';
 import { isCalendarBudgetedCategory } from '@/utils/categories';
@@ -110,37 +111,30 @@ type HabitPeriod = Habit['period'];
  * written habit doc) keeps working — each falls back to the value that makes the
  * habit score exactly as it did before attribution existed.
  */
-export interface RecapScoringHabit {
-  title: string;
-  completedDates: string[];
-  period?: HabitPeriod;
-  type?: 'positive' | 'negative';
-  basePoints?: number;
-  scoringType?: 'incremental' | 'threshold';
-  targetCount?: number;
-  /** A permanently assigned chore credits its assignee, never the pool. */
-  assignedTo?: string;
-  /** date → memberId → completion count (see `Habit.completedBy`). */
-  completedBy?: HabitCompletedBy;
-  frozenDates?: string[];
-  /** date → uids a per-member freeze was spent for (`freezeMode: 'per_member'`). */
-  frozenDatesBy?: HabitFrozenDatesBy;
-  pausedUntil?: string;
-  /**
-   * `'household'` ⇒ a completion deliberately credits the household and writes
-   * NO `completedBy` entry. Absent reads as `'members'` (see `Habit.creditMode`),
-   * which is why the unattributed split has no third "legacy" bucket.
-   */
-  creditMode?: Habit['creditMode'];
-}
+export type RecapScoringHabit = Pick<Habit, 'title' | 'completedDates'> &
+  Partial<
+    Pick<
+      Habit,
+      | 'period'
+      | 'type'
+      | 'basePoints'
+      | 'scoringType'
+      | 'targetCount'
+      // A permanently assigned chore credits its assignee, never the pool.
+      | 'assignedTo'
+      | 'completedBy'
+      | 'frozenDates'
+      | 'frozenDatesBy'
+      | 'pausedUntil'
+      // `'household'` ⇒ a completion deliberately credits the household and
+      // writes NO `completedBy` entry. Absent reads as `'members'`, which is why
+      // the unattributed split has no third "legacy" bucket.
+      | 'creditMode'
+    >
+  >;
 
 /** Minimal member shape the ceremony needs. */
-export interface CeremonyMember {
-  uid: string;
-  displayName: string;
-  /** A login-less managed kid profile — excluded from standings/podium. */
-  isManaged?: boolean;
-}
+export type CeremonyMember = Pick<HouseholdMember, 'uid' | 'displayName' | 'isManaged'>;
 
 export interface CeremonyInput {
   habits: RecapScoringHabit[];
@@ -160,12 +154,7 @@ export interface AssembledCeremony {
 }
 
 /** Minimal transaction shape this module needs (subset of `Transaction`). */
-export interface RecapTransaction {
-  amount: number;
-  category: string;
-  date: string; // yyyy-MM-dd, local
-  status: 'verified' | 'pending_review';
-}
+export type RecapTransaction = Pick<Transaction, 'amount' | 'category' | 'date' | 'status'>;
 
 /**
  * Minimal habit shape the full assembly needs (subset of `Habit`).
@@ -175,29 +164,17 @@ export interface RecapTransaction {
  * `streakDays`, so a habit carrying none of the ceremony fields assembles exactly
  * as it did before the ceremony shipped.
  */
-export interface RecapHabit extends RecapScoringHabit {
-  streakDays: number;
-}
+export type RecapHabit = RecapScoringHabit & Pick<Habit, 'streakDays'>;
 
 /**
  * Minimal member shape this module needs (subset of `HouseholdMember`).
  *
  * 🛡️ NO `points` FIELD, ON PURPOSE — see the module header.
  */
-export interface RecapMember {
-  uid: string;
-  displayName: string;
-  /** A login-less managed kid profile — excluded from standings/podium. */
-  isManaged?: boolean;
-}
+export type RecapMember = CeremonyMember;
 
 /** Minimal calendar item shape this module needs (subset of `CalendarItem`). */
-export interface RecapCalendarItem {
-  title: string;
-  amount: number;
-  date: string; // yyyy-MM-dd
-  type: 'income' | 'expense';
-}
+export type RecapCalendarItem = Pick<CalendarItem, 'title' | 'amount' | 'date' | 'type'>;
 
 export interface DataAssemblyInput {
   /** All transactions covering at least the two weeks ending at `weekEnd`. */

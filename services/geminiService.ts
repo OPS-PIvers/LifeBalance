@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type, Schema, Part } from "@google/genai";
-import { Meal, Transaction, Habit, InsightAction, Household, DietaryProfile } from "@/types/schema";
+import { Meal, Transaction, Habit, InsightAction, Household, DietaryProfile, PendingItem } from "@/types/schema";
 import type { ReflectionSnippet } from "@/utils/habitReflections";
 import { WeeklyPlan, WeeklyPlanConstraints, WeeklyPlanStore } from "@/types/weeklyPlan";
 import { GROCERY_CATEGORIES } from "@/data/groceryCategories";
@@ -19,6 +19,10 @@ import { looksLikeTransactionList } from "@/utils/receiptLineItems";
 import { getLimits, LEGACY_AI_DAILY_QUOTA } from "@/utils/entitlements";
 import { getBillingEnabled } from "./appConfig";
 import type {
+  BankTransactionData,
+  GeneratedWeeklyPlan,
+  GroceryItem,
+  MealSuggestionResponse,
   ParsedTaskList,
   ParsedMealPlan,
   ReceiptLineItemsData,
@@ -55,6 +59,9 @@ export { GeminiValidationError, InvalidImageError, validateBase64Image };
 
 // Re-export plain types so existing importers keep compiling unchanged.
 export type {
+  BankTransactionData,
+  GroceryItem,
+  MealSuggestionResponse,
   ReceiptData,
   ReceiptLineItem,
   ReceiptLineItemsData,
@@ -450,27 +457,6 @@ Transactions (last 50): ${transactions}
 Habits: ${habits}
 
 Return a JSON object with 'text' and 'actions'.`;
-
-export interface BankTransactionData {
-  merchant: string;
-  amount: number;
-  category: string;
-  date: string;
-  suggestedHabits?: string[];
-  store?: string;
-  /** The row's text copied exactly as printed in the image — no cleanup, no
-   *  abbreviation expansion, no reformatting. Captured alongside the cleaned
-   *  `merchant` so the bank's own descriptor survives for identity matching
-   *  (see `Transaction.bankDescriptor`). Absent when the model omits it. */
-  rawDescriptor?: string;
-}
-
-export interface GroceryItem {
-  name: string;
-  quantity?: string;
-  category: string;
-  store?: string;
-}
 
 /**
  * Extracts MIME type from base64 data URL
@@ -1002,16 +988,6 @@ export interface MealSuggestionRequest {
   previousMeals: Meal[];
   /** F-MEALS-03: standing household dietary restrictions/allergens to honor. */
   dietaryProfile?: DietaryProfile;
-}
-
-export interface MealSuggestionResponse {
-  name: string;
-  description: string;
-  ingredients: { name: string; quantity: string }[];
-  instructions: string[];
-  recipeUrl: string;
-  tags: string[];
-  reasoning: string;
 }
 
 /**
@@ -1621,7 +1597,7 @@ export type NaturalLanguageResult =
 export const parseNaturalLanguageCommand = async (
   householdId: string,
   text: string,
-  type: 'shopping' | 'todo' | 'expense' | 'unknown',
+  type: NonNullable<PendingItem['type']>,
   availableCategories?: {
     shopping?: string[];
     expense?: string[];
@@ -2058,18 +2034,6 @@ const WEEKLY_PLAN_STEP_SCHEMA: Schema = {
   required: ["t", "min"],
 };
 
-/**
- * Shape Gemini returns. Stores come back as an array (response schemas can't
- * express a dynamically-keyed map) and are normalized into the WeeklyPlan
- * `stores` record afterwards.
- */
-interface GeneratedWeeklyPlan {
-  weekLabel?: string;
-  subtitle?: string;
-  stores?: { key: string; name: string; why?: string }[];
-  meals: WeeklyPlan["meals"];
-  items: WeeklyPlan["items"];
-}
 
 /**
  * Generates a full week of dinners + a consolidated, store-aware shopping list

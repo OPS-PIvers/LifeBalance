@@ -89,12 +89,7 @@ export interface TodoCompletionOptions {
  * fields already treat absent and null identically (see the `ToDo.category`
  * schema comment).
  */
-export interface TodoPromotionFields {
-  completeByDate: string;
-  assignedTo?: string;
-  category?: string;
-  isImportant?: boolean;
-}
+export type TodoPromotionFields = Pick<ToDo, 'completeByDate' | 'assignedTo' | 'category' | 'isImportant'>;
 
 /**
  * Habit Automations (PRD #1065) — the doc that receives a habit's points. An

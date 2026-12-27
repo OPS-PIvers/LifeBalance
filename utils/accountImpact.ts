@@ -5,11 +5,7 @@ import { Account, Transaction, INCOME_CATEGORY } from '@/types/schema';
  * structural type (rather than a full `Transaction`) lets callers compute the
  * impact of a *prospective* transaction (e.g. mid-edit) without constructing one.
  */
-export interface ImpactTransaction {
-  amount: number;
-  category: string;
-  creditPayment?: boolean;
-}
+export type ImpactTransaction = Pick<Transaction, 'amount' | 'category' | 'creditPayment'>;
 
 /**
  * Signed balance impact of a transaction ON A SPECIFIC ACCOUNT.

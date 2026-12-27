@@ -133,7 +133,7 @@ const MealPlanTab: React.FC = () => {
   });
   const [editingMealId, setEditingMealId] = useState<string | null>(null);
   const [editingPlanItemId, setEditingPlanItemId] = useState<string | null>(null);
-  const [mealType, setMealType] = useState<'breakfast' | 'lunch' | 'dinner' | 'snack'>('dinner');
+  const [mealType, setMealType] = useState<MealPlanItem['type']>('dinner');
   const [targetDate, setTargetDate] = useState<string | null>(null);
 
   // ConfirmDialog state for the two window.confirm replacements

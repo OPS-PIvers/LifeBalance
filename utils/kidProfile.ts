@@ -3,11 +3,7 @@ import type { HouseholdMember } from '@/types/schema';
 /** A login-less kid id: an unguessable, non-auth id that can never equal a real Firebase Auth uid. */
 export const newKidMemberId = (): string => `kid_${crypto.randomUUID()}`;
 
-export interface NewKidProfileInput {
-  displayName: string;
-  avatarColor?: string;
-  avatarEmoji?: string;
-}
+export type NewKidProfileInput = Pick<HouseholdMember, 'displayName' | 'avatarColor' | 'avatarEmoji'>;
 
 /**
  * Build the Firestore member doc for a managed kid profile (Plan 080). Pure — no I/O.

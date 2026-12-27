@@ -19,7 +19,7 @@ export type Weekday = (typeof WEEKDAY_WORDS)[number];
 /** The day(s) a question asks about. */
 export type AskWhen = 'today' | 'tomorrow' | 'weekend' | 'week' | Weekday;
 
-export type MealType = 'breakfast' | 'lunch' | 'dinner';
+export type MealType = Exclude<MealPlanItem['type'], 'snack'>;
 
 export type WallQuestion =
   | { topic: 'weather'; when: AskWhen }

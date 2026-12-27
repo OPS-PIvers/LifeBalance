@@ -50,14 +50,10 @@ export interface MerchantRuleSuggestion {
 type SuggestibleTransaction = Pick<Transaction, 'merchant' | 'date' | 'category'>;
 
 /** A surviving row plus the pattern its descriptor seeds. */
-interface Candidate {
-  /** Raw descriptor, trimmed but otherwise untouched — this is the evidence. */
-  merchant: string;
+type Candidate = SuggestibleTransaction & {
   /** Already normalized (uppercase, single-spaced) by the seeder. */
   pattern: string;
-  date: string;
-  category: string;
-}
+};
 
 /**
  * Input order must not decide the output. The greedy clustering below elects

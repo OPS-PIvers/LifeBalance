@@ -1,4 +1,4 @@
-import type { GroceryCatalogItem, HouseholdMember, ShoppingItem, ToDo, WallVoiceEngine } from '@/types/schema';
+import type { GroceryCatalogItem, HouseholdMember, ShoppingItem, ToDo, WallVoiceEngine, WallVoiceEngineKind } from '@/types/schema';
 import type { WallVoiceCommand } from '@/services/geminiService.types';
 import { dueDateFor, newShoppingItem } from './wallLists';
 import { spokenDay, spokenList } from './wallSpeech';
@@ -171,7 +171,7 @@ export function pickVoiceEngine(
   setting: WallVoiceEngine,
   support: VoiceSupport,
   speechRefused: boolean
-): 'device' | 'speech' | 'audio' | null {
+): WallVoiceEngineKind | null {
   if (setting === 'off') return null;
   if (setting === 'device') return support.device ? 'device' : null;
   if (setting === 'speech') return support.speech ? 'speech' : null;

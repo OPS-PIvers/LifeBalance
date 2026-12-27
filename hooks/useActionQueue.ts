@@ -31,14 +31,11 @@ export type ToDoActionQueueItem = Omit<ToDo, 'completeByDate'> & {
  * (`utils/billDescriptorMatch.ts`) linked the two, in which case the bill's own
  * row is suppressed and this transaction row stands for the pair.
  */
-export interface MatchedBillRef {
-  /** Calendar item id — the synthetic instance id for a recurring occurrence. */
-  id: string;
-  title: string;
-  /** The bill's SCHEDULED amount, which may differ from the charge. */
-  amount: number;
+// `id` is the synthetic instance id for a recurring occurrence; `amount` is the
+// bill's SCHEDULED amount, which may differ from the charge.
+export type MatchedBillRef = Pick<CalendarItem, 'id' | 'title' | 'amount'> & {
   matchedBy: BillMatchSource;
-}
+};
 
 export type TransactionQueueItem = Transaction & {
   queueType: 'transaction';

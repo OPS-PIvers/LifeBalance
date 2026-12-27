@@ -10,6 +10,9 @@
  * continue to compile without changes.
  */
 
+import type { MealPlanItem, ShoppingItem, ToDo } from '@/types/schema';
+import type { WeeklyPlan } from '@/types/weeklyPlan';
+
 // ---------------------------------------------------------------------------
 // Receipt scanning
 // ---------------------------------------------------------------------------
@@ -21,6 +24,25 @@ export interface ReceiptData {
   date?: string; // Optional - may not be visible on all receipts
   suggestedHabits?: string[];
   store?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Bank statement scanning
+// ---------------------------------------------------------------------------
+
+/** One row of a bank/card transaction-list screenshot (`parseBankStatement`). */
+export interface BankTransactionData {
+  merchant: string;
+  amount: number;
+  category: string;
+  date: string;
+  suggestedHabits?: string[];
+  store?: string;
+  /** The row's text copied exactly as printed in the image — no cleanup, no
+   *  abbreviation expansion, no reformatting. Captured alongside the cleaned
+   *  `merchant` so the bank's own descriptor survives for identity matching
+   *  (see `Transaction.bankDescriptor`). Absent when the model omits it. */
+  rawDescriptor?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -85,7 +107,7 @@ export interface ParsedShoppingList {
 export interface ParsedTodoList {
   tasks: Array<{
     task: string;
-    priority: 'low' | 'medium' | 'high';
+    priority: NonNullable<ToDo['priority']>;
   }>;
 }
 
@@ -107,7 +129,7 @@ export interface ParsedTaskList {
 // onto the currently-displayed week; `type` is the meal slot.
 // ---------------------------------------------------------------------------
 
-export type MealPlanSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type MealPlanSlot = MealPlanItem['type'];
 
 export interface ParsedMealPlan {
   meals: Array<{
@@ -126,6 +148,41 @@ export interface ParsedExpense {
   error?: string;
 }
 
+/**
+ * The one-shot "unknown type" natural-language response: a `detectedType`
+ * discriminant plus the union of every per-type data field (the loose schema
+ * only fills the branch that matches).
+ */
+export type NaturalLanguageUnknownResponse = {
+  detectedType: 'shopping' | 'todo' | 'expense' | 'unclear';
+  confidence: number;
+} & Partial<ParsedShoppingList> &
+  Partial<ParsedTodoList> &
+  ParsedExpense;
+
+// ---------------------------------------------------------------------------
+// Meals
+// ---------------------------------------------------------------------------
+
+export interface MealSuggestionResponse {
+  name: string;
+  description: string;
+  ingredients: { name: string; quantity: string }[];
+  instructions: string[];
+  recipeUrl: string;
+  tags: string[];
+  reasoning: string;
+}
+
+/**
+ * Shape Gemini returns for a generated week. Stores come back as an array
+ * (response schemas can't express a dynamically-keyed map) and are normalized
+ * into the WeeklyPlan `stores` record afterwards.
+ */
+export type GeneratedWeeklyPlan = Pick<WeeklyPlan, 'weekLabel' | 'subtitle' | 'meals' | 'items'> & {
+  stores?: { key: string; name: string; why?: string }[];
+};
+
 // ---------------------------------------------------------------------------
 // Grocery list optimisation
 // ---------------------------------------------------------------------------
@@ -136,13 +193,11 @@ export interface ParsedExpense {
  * The optional fields allow for flexibility in what data is available
  * for optimization.
  */
-export interface OptimizableItem {
-  id: string;
-  name: string;
-  category?: string;
-  quantity?: string;
-  store?: string;
-}
+export type OptimizableItem = Pick<ShoppingItem, 'id' | 'name'> &
+  Partial<Pick<ShoppingItem, 'category' | 'quantity' | 'store'>>;
+
+/** One grocery line read off a receipt photo (`parseGroceryReceipt`). */
+export type GroceryItem = Pick<ShoppingItem, 'name' | 'category' | 'quantity' | 'store'>;
 
 // ---------------------------------------------------------------------------
 // Habit coaching

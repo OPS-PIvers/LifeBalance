@@ -36,9 +36,8 @@ import {
   overrideAmounts,
   scheduledOccurrences,
   usesScheduledPath,
-  type EarlierAmount,
-  type WeekendShift,
 } from "./shared/recurrenceSchedule";
+import type { CalendarItemDoc } from "./shared/bills";
 
 /** Minimal subset of the Express/Firebase response object used below. */
 interface HttpResponse {
@@ -52,32 +51,8 @@ interface HttpRequestLike {
   query: Record<string, unknown>;
 }
 
-/**
- * Shape of a `calendarItems` doc this feed cares about. Recurring bills are
- * stored as a single TEMPLATE doc whose `date` is the original anchor
- * occurrence (never advanced); paying/deleting a single occurrence writes a
- * separate INSTANCE doc carrying `parentRecurringId` plus `isPaid`/`isDeleted`
- * rather than mutating the template — same interpretation as
- * `functions/src/index.ts`'s `BillCalendarItem` / `findBillsDueOnDate`, with
- * `title`/`amount`/`type` added for feed rendering (not needed by the bill
- * reminder job, so not present on that narrower type).
- */
-export interface FeedCalendarItem {
-  id: string;
-  title: string;
-  amount: number;
-  date: string; // yyyy-MM-dd
-  type: "income" | "expense";
-  isPaid: boolean;
-  isRecurring?: boolean;
-  frequency?: "weekly" | "bi-weekly" | "semi-monthly" | "monthly";
-  semiMonthlyDays?: number[];
-  weekendShift?: WeekendShift;
-  isDeleted?: boolean;
-  parentRecurringId?: string;
-  earlierAmounts?: EarlierAmount[];
-  isOverride?: boolean;
-}
+/** A `calendarItems` doc as the feed reads it. */
+export type FeedCalendarItem = CalendarItemDoc;
 
 /** How far around `now` a semi-monthly or weekend-shifted series is listed
  *  date by date (an RRULE can't say "the Friday before"). */

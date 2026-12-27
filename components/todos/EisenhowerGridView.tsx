@@ -68,22 +68,6 @@ export const EisenhowerGridView: React.FC<EisenhowerGridViewProps> = ({ quadrant
   />
 );
 
-interface GridOverlayProps {
-  quadrants: Record<Quadrant, ToDo[]>;
-  parkedTodos: ToDo[];
-  onComplete: (id: string) => void;
-  onEdit: (todo: ToDo) => void;
-  onToggleImportant: (todo: ToDo) => void;
-  onPromote: (todo: ToDo) => void;
-  /** Exit the immersive grid: persists arrangement back to 'list'. */
-  onExit: () => void;
-  /**
-   * Suppress the Escape shortcut while a layer is open ABOVE the grid (edit
-   * drawer / task-options drawer). Those layers own Escape — without this
-   * gate one keypress would close the drawer AND exit the grid.
-   */
-  escapeDisabled: boolean;
-}
 
 // Immersive full-screen 2×2 Eisenhower grid. Fixed overlay at z-banner (55):
 // above the BottomNav wrapper (z-sticky, 40) and TopToolbar (z-dropdown, 50),
@@ -92,7 +76,7 @@ interface GridOverlayProps {
 // the edit drawer portals to document.body — outside this container — with its
 // own document-level focus trap, and a second competing trap here would fight
 // it for focus. The close button gets initial focus and Escape exits instead.
-const GridOverlay: React.FC<GridOverlayProps> = ({ quadrants, parkedTodos, onComplete, onEdit, onToggleImportant, onPromote, onExit, escapeDisabled }) => {
+const GridOverlay: React.FC<EisenhowerGridViewProps> = ({ quadrants, parkedTodos, onComplete, onEdit, onToggleImportant, onPromote, onExit, escapeDisabled }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   // Focus the exit control on mount so keyboard users land inside the overlay.

@@ -1366,6 +1366,9 @@ export interface MealPlanItem {
   isCooked: boolean;
 }
 
+/** How a shopping item or to-do was captured. */
+export type CaptureSource = 'manual' | 'voice' | 'shortcut' | 'photo';
+
 export interface ShoppingItem {
   id: string;
   name: string;
@@ -1376,7 +1379,7 @@ export interface ShoppingItem {
   notes?: string;
   addedFromMealId?: string; // Traceability
   order?: number;
-  source?: 'manual' | 'voice' | 'shortcut' | 'photo'; // How the item was captured (mirrors ToDo.source)
+  source?: CaptureSource; // How the item was captured
   // Held-for-review capture (the household's captureReview setting routed
   // 'shopping' to 'review'): hidden from the shopping list until approved.
   // Absent/false = visible as normal. See utils/captureReview.ts.
@@ -1692,7 +1695,7 @@ export interface ToDo {
   // New fields for natural language support
   priority?: 'low' | 'medium' | 'high'; // Priority level (defaults to 'medium')
   notes?: string; // Additional task details
-  source?: 'manual' | 'voice' | 'shortcut' | 'photo'; // How the todo was created
+  source?: CaptureSource; // How the todo was created
 
   // Held-for-review capture (the household's captureReview setting routed
   // 'todo' to 'review'): hidden from the to-do list until approved. Absent/
@@ -1800,12 +1803,8 @@ export interface UpdateBucketPayload {
   newLimit: number;
 }
 
-export interface CreateHabitPayload {
-  title: string;
-  category: string;
-  type?: 'positive' | 'negative';
-  period?: 'daily' | 'weekly';
-}
+export type CreateHabitPayload = Pick<Habit, 'title' | 'category'> &
+  Partial<Pick<Habit, 'type' | 'period'>>;
 
 export interface CreateTodoPayload {
   text: string;
@@ -1905,7 +1904,7 @@ export interface RecapMemberFacts {
   /** The member's highest-scoring day, or null when they scored none. */
   bestDay: { date: string; points: number } | null;
   /** The member's longest live streak at week end, in the habit's own cadence. */
-  topStreak: { habitTitle: string; days: number; period: 'daily' | 'weekly' } | null;
+  topStreak: { habitTitle: string; days: number; period: Habit['period'] } | null;
   /** Titles of DAILY habits this member completed on all 7 days of the week. */
   perfectHabits: string[];
 }
@@ -2257,6 +2256,9 @@ export interface WallDisplay {
  */
 export type WallVoiceEngine = 'auto' | 'device' | 'speech' | 'audio' | 'off';
 
+/** An engine that actually listens: the setting minus `auto` (resolved) and `off`. */
+export type WallVoiceEngineKind = Exclude<WallVoiceEngine, 'auto' | 'off'>;
+
 /**
  * Why a voice command went into the miss log: the grammar couldn't read it,
  * "undo" came right after a command ran, "cancel" was the command, or the
@@ -2284,7 +2286,7 @@ export interface WallVoiceMiss {
   free: string;
   /** The command-only recognizer's raw text ('' when it had none). */
   alternative: string;
-  engine: 'device' | 'speech' | 'audio';
+  engine: WallVoiceEngineKind;
   /** What the wall showed, e.g. "calendar:week". */
   view: string;
   /** For `undo`: what the undone command did ("Added to Shopping: milk"). */

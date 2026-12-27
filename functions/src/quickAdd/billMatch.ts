@@ -32,31 +32,15 @@ import {
   scheduledOccurrences,
   seriesAmountOn,
   usesScheduledPath,
-  type EarlierAmount,
-  type WeekendShift,
 } from "../shared/recurrenceSchedule";
+import type { CalendarItemDoc } from "../shared/bills";
 
 const MONDAY = 1;
 const MAX_ITERATIONS = 1000;
 const RECURRING_SEPARATOR = "_instance_";
 
-/** Minimal calendar-item shape the matcher needs (mirrors CalendarItem). */
-export interface BillCalendarItem {
-  id: string;
-  title: string;
-  amount: number;
-  date: string; // YYYY-MM-DD
-  type: "income" | "expense";
-  isPaid: boolean;
-  isRecurring?: boolean;
-  frequency?: "weekly" | "bi-weekly" | "semi-monthly" | "monthly";
-  semiMonthlyDays?: number[];
-  weekendShift?: WeekendShift;
-  parentRecurringId?: string;
-  isDeleted?: boolean;
-  earlierAmounts?: EarlierAmount[];
-  isOverride?: boolean;
-}
+/** The calendar-item shape the matcher reads. */
+export type BillCalendarItem = CalendarItemDoc;
 
 // ---------------------------------------------------------------------------
 // Synthetic recurring-instance IDs (mirror utils/calendarRecurrence.ts)

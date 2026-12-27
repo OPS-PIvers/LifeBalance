@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { WallVoiceEngine, WallVoiceMissKind, WallWakeFile, WallWakeModel } from '@/types/schema';
+import type { WallVoiceEngine, WallVoiceEngineKind, WallVoiceMiss, WallVoiceMissKind, WallWakeFile, WallWakeModel } from '@/types/schema';
 import type { WallVoiceCommand, WallVoiceContext } from '@/services/geminiService.types';
 import { parseWallVoiceAudio, parseWallVoiceText } from '@/services/geminiService';
 import {
@@ -33,7 +33,7 @@ import {
 } from './voiceEngines';
 import { createDeviceEngine, type DeviceVoiceEngine } from './deviceEngine';
 
-type EngineKind = 'device' | 'speech' | 'audio';
+type EngineKind = WallVoiceEngineKind;
 
 /** The banner's states (plan §3 "Voice"). */
 export type WallVoiceState =
@@ -48,14 +48,7 @@ export const WALL_VOICE_BANNER_MS = 10_000;
 export const WALL_VOICE_BIG_MS = 5_000;
 
 /** A command the wall got wrong, for the voice miss log (utils/wall/wallVoiceMiss.ts). */
-export interface WallVoiceMissReport {
-  kind: WallVoiceMissKind;
-  heard: string;
-  free: string;
-  alternative: string;
-  engine: EngineKind;
-  did?: string;
-}
+export type WallVoiceMissReport = Pick<WallVoiceMiss, 'kind' | 'heard' | 'free' | 'alternative' | 'engine' | 'did'>;
 
 /** What the wall plays when a command lands: a chime, and maybe these words. */
 export interface WallVoiceFeedback {
@@ -194,9 +187,9 @@ export function useWallVoice({ setting, wakeModel, wake = false, today, timeZone
     latest.current = { members, groceryCatalog, today, timeZone, onShow, onRotate, onBrief, onAsk, onMiss, onFeedback, onWake, act, parseText, parseAudio, householdId, loadWakeFile };
   });
   /** What the command being handled sounded like, for the miss log. */
-  const heardRef = useRef<{ heard: string; free: string; alternative: string; engine: EngineKind }>({ heard: '', free: '', alternative: '', engine: 'device' });
+  const heardRef = useRef<Pick<WallVoiceMissReport, 'heard' | 'free' | 'alternative' | 'engine'>>({ heard: '', free: '', alternative: '', engine: 'device' });
   /** The last command the wall acted on, so an "undo" right after can flag it. */
-  const lastRun = useRef<{ at: number; did: string; heard: string; free: string; alternative: string; engine: EngineKind } | null>(null);
+  const lastRun = useRef<(Required<Omit<WallVoiceMissReport, 'kind'>> & { at: number }) | null>(null);
   const miss = useCallback((kind: WallVoiceMissKind, over: Partial<WallVoiceMissReport> = {}) => {
     latest.current.onMiss?.({ kind, ...heardRef.current, ...over });
   }, []);

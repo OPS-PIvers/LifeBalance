@@ -1,4 +1,4 @@
-import { Habit, MerchantRule } from '@/types/schema';
+import type { Habit, MerchantRule, Transaction } from '@/types/schema';
 import { merchantSearchTerms } from '@/utils/merchantRules';
 
 /**
@@ -24,18 +24,18 @@ import { merchantSearchTerms } from '@/utils/merchantRules';
  */
 
 /** The text fields of a transaction a keyword is matched against. */
-export interface KeywordMatchInput {
-  /** Merchant name / transaction title — the RAW bank descriptor as stored. */
-  merchant?: string;
-  /** Free-text notes on the transaction. */
-  notes?: string;
-  /**
-   * Decimal dollars. Consulted only by amount-qualified merchant rules when
-   * resolving the friendly name; absent means such a rule cannot match (its
-   * condition is unverifiable, not satisfied — see `ruleMatches`).
-   */
-  amount?: number;
-}
+export type KeywordMatchInput = Partial<
+  Pick<
+    Transaction,
+    // The RAW bank descriptor as stored.
+    | 'merchant'
+    | 'notes'
+    // Consulted only by amount-qualified merchant rules when resolving the
+    // friendly name; absent means such a rule cannot match (its condition is
+    // unverifiable, not satisfied — see `ruleMatches`).
+    | 'amount'
+  >
+>;
 
 /**
  * Normalize a raw keyword entry from the habit-editor input: trim, collapse

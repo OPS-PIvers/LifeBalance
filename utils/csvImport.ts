@@ -15,7 +15,7 @@
  * `UNCATEGORIZED_CATEGORY` for the user to assign during the normal
  * pending-review flow (auto-categorization of imports is out of scope).
  */
-import { INCOME_CATEGORY } from '@/types/schema';
+import { INCOME_CATEGORY, type Transaction } from '@/types/schema';
 import { isLikelyDuplicate, type DuplicateVerdict, type IdentityTransaction } from '@/utils/transactionIdentity';
 
 /** Sentinel category for imported rows the parser can't sign-classify as income. */
@@ -142,14 +142,7 @@ export function detectColumns(header: string[]): ColumnMapping {
 }
 
 /** A single successfully-parsed CSV row, ready to become a pending `Transaction`. */
-export interface DraftImportRow {
-  /** Local `yyyy-MM-dd`. */
-  date: string;
-  /** Positive decimal-dollar magnitude (see module doc for the sign convention). */
-  amount: number;
-  merchant: string;
-  category: string;
-}
+export type DraftImportRow = Pick<Transaction, 'date' | 'amount' | 'merchant' | 'category'>;
 
 export interface MapRowsError {
   /** 1-based line number within the ORIGINAL file (header = line 1). */

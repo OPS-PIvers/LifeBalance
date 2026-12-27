@@ -1,4 +1,5 @@
-import { assembleCeremony, weekPointsTotal, type RecapScoringHabit } from "./memberFacts";
+import { assembleCeremony, weekPointsTotal, type CeremonyMember, type RecapScoringHabit } from "./memberFacts";
+import type { CalendarItemDoc } from "../shared/bills";
 import { WeeklyRecap } from "./types";
 
 /**
@@ -50,9 +51,7 @@ export interface RecapTransaction {
  * only ever read `title`/`completedDates`/`streakDays`, so a habit carrying
  * none of the ceremony fields assembles exactly as it did before stage 5.
  */
-export interface RecapHabit extends RecapScoringHabit {
-  streakDays: number;
-}
+export type RecapHabit = RecapScoringHabit & { streakDays: number };
 
 /**
  * Minimal member shape this module needs (subset of `types/schema.ts`'s
@@ -67,20 +66,10 @@ export interface RecapHabit extends RecapScoringHabit {
  * `memberFacts.ts`); not loading the stored points is what keeps that
  * enforceable rather than merely intended.
  */
-export interface RecapMember {
-  uid: string;
-  displayName: string;
-  /** A login-less managed kid profile — excluded from standings/podium. */
-  isManaged?: boolean;
-}
+export type RecapMember = CeremonyMember;
 
 /** Minimal calendar item shape this module needs (subset of `types/schema.ts`'s `CalendarItem`). */
-export interface RecapCalendarItem {
-  title: string;
-  amount: number;
-  date: string; // YYYY-MM-DD
-  type: "income" | "expense";
-}
+export type RecapCalendarItem = Pick<CalendarItemDoc, "title" | "amount" | "date" | "type">;
 
 export interface DataAssemblyInput {
   /** All transactions covering at least the two weeks ending at `weekEnd`. */
