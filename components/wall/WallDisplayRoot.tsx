@@ -1,6 +1,6 @@
 import React, { useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { setWallDevice } from '@/utils/wall/wallDevice';
+import { forgetDisplayClaims, setWallDevice } from '@/utils/wall/wallDevice';
 import WallFirestoreProvider from './data/WallFirestoreProvider';
 import WallApp from './WallApp';
 
@@ -17,6 +17,7 @@ const WallDisplayRoot: React.FC = () => {
   const onRevoked = useCallback(() => {
     if (leaving.current) return;
     leaving.current = true;
+    forgetDisplayClaims();
     window.location.hash = '#/wall/pair';
     void signOut();
   }, [signOut]);
