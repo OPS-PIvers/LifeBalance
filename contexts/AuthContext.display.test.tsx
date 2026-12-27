@@ -35,6 +35,7 @@ vi.mock('@/services/appConfig', () => ({ getOpenSignup: vi.fn(async () => false)
 vi.mock('react-hot-toast', () => ({ default: { error: vi.fn() } }));
 
 import { AuthProvider, useAuth } from './AuthContext';
+import { WALL_DISPLAY_CLAIMS_KEY } from '@/utils/wall/wallDevice';
 
 const Probe: React.FC = () => {
   const { householdId, isDisplay, displayId, loading, user } = useAuth();
@@ -52,7 +53,10 @@ describe('AuthContext wall display identity', () => {
     mocks.listener = null;
     mocks.currentUser = null;
     vi.clearAllMocks();
+    localStorage.clear();
   });
+
+  const offline = () => Object.assign(new Error('offline'), { code: 'auth/network-request-failed' });
 
   it('takes the household from display claims and skips the member lookup', async () => {
     render(<AuthProvider><Probe /></AuthProvider>);
@@ -76,6 +80,63 @@ describe('AuthContext wall display identity', () => {
     await waitFor(() => expect(probe()).toMatchObject({ isDisplay: false, uid: null, loading: false }));
     expect(mocks.signOut).toHaveBeenCalled();
     expect(mocks.getUserHousehold).not.toHaveBeenCalled();
+  });
+
+  it('stays signed in offline, using the claims it remembered last time', async () => {
+    render(<AuthProvider><Probe /></AuthProvider>);
+    const online = displayUser({ display: true, hid: 'H1', did: 'd1' });
+    mocks.currentUser = online;
+    await act(async () => {
+      await mocks.listener?.(online);
+    });
+    await waitFor(() => expect(probe()).toMatchObject({ householdId: 'H1', isDisplay: true }));
+
+    // Next launch: the hour-long ID token expired and there's no network.
+    const user = { uid: 'display_d1', email: null, getIdTokenResult: vi.fn(async () => { throw offline(); }) };
+    mocks.currentUser = user;
+    await act(async () => {
+      await mocks.listener?.(user);
+    });
+    await waitFor(() => expect(probe()).toMatchObject({ householdId: 'H1', isDisplay: true, displayId: 'd1', loading: false }));
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it('ignores remembered claims that belong to another display', async () => {
+    localStorage.setItem(WALL_DISPLAY_CLAIMS_KEY, JSON.stringify({ uid: 'display_old', hid: 'H0', did: 'old' }));
+    render(<AuthProvider><Probe /></AuthProvider>);
+    const user = { uid: 'display_d1', email: null, getIdTokenResult: vi.fn(async () => { throw offline(); }) };
+    mocks.currentUser = user;
+    await act(async () => {
+      void mocks.listener?.(user);
+    });
+    await waitFor(() => expect(user.getIdTokenResult).toHaveBeenCalled());
+    expect(probe()).toMatchObject({ isDisplay: false, loading: true });
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it('with nothing remembered, waits for the network instead of signing out', async () => {
+    render(<AuthProvider><Probe /></AuthProvider>);
+    let calls = 0;
+    const user = {
+      uid: 'display_d1',
+      email: null,
+      getIdTokenResult: vi.fn(async () => {
+        calls += 1;
+        if (calls === 1) throw offline();
+        return { claims: { display: true, hid: 'H1', did: 'd1' } };
+      }),
+    };
+    mocks.currentUser = user;
+    await act(async () => {
+      void mocks.listener?.(user);
+    });
+    await waitFor(() => expect(user.getIdTokenResult).toHaveBeenCalledTimes(1));
+    expect(probe()).toMatchObject({ loading: true });
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(probe()).toMatchObject({ householdId: 'H1', isDisplay: true, loading: false }));
+    expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
   it('leaves normal users on the member path', async () => {
